@@ -1,6 +1,6 @@
 {
   "repository_name": "CONGRUENTIA-BENCHMARK",
-  "lifecycle": "local_scaffold",
+  "lifecycle": "public_repository",
   "scope": "workflow-source-selection",
   "source_actions": [
     {

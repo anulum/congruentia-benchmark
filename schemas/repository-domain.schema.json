@@ -18,7 +18,7 @@
       "const": "architecture_only"
     },
     "lifecycle": {
-      "const": "local_scaffold"
+      "const": "public_repository"
     },
     "owner_group": {
       "const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"
@@ -31,6 +31,9 @@
         "congruentia_benchmark.fixture_pair_package.v1",
         "congruentia_benchmark.claim_synthesis.v1"
       ]
+    },
+    "public_remote": {
+      "const": "https://github.com/anulum/congruentia-benchmark"
     },
     "qualified_owned_schema_ids": {
       "maxItems": 0,
@@ -96,6 +99,7 @@
     "lifecycle",
     "owner_group",
     "planned_owned_schema_ids",
+    "public_remote",
     "qualified_owned_schema_ids",
     "repository_name",
     "tooling_python",

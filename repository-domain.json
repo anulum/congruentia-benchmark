@@ -3,7 +3,7 @@
   "claims": [],
   "domain_runtime_dependencies": [],
   "evidence_maturity": "architecture_only",
-  "lifecycle": "local_scaffold",
+  "lifecycle": "public_repository",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
     "congruentia_benchmark.case.v1",
@@ -12,6 +12,7 @@
     "congruentia_benchmark.fixture_pair_package.v1",
     "congruentia_benchmark.claim_synthesis.v1"
   ],
+  "public_remote": "https://github.com/anulum/congruentia-benchmark",
   "qualified_owned_schema_ids": [],
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "tooling_python": {

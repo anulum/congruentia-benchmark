@@ -10,6 +10,11 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 # Congruentia Benchmark
 
+[![Repository correctness](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-anulum-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anulum)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+
 Congruentia Benchmark is being built to compare scientific models across domains without forcing one metric on all of them, and to measure how well a model knows the limits of its own validity. It covers:
 
 - a benchmark case and report format that carries each domain's own observable, unit and validity window;
@@ -18,7 +23,7 @@ Congruentia Benchmark is being built to compare scientific models across domains
 - a catalogue of units of independence and validity windows, filled by each domain;
 - a claim-synthesis reducer that rolls several records up into one bounded claim.
 
-Congruentia Benchmark is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The group's seven repositories and their dependencies are described in the group map, `docs/ecosystem.md` in Probantia, which is written once the foundations are complete.
+Congruentia Benchmark is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The [group and project map](https://github.com/anulum/probantia/blob/main/docs/ecosystem.md) shows the group's seven repositories, their dependencies and where this repository sits.
 
 **What this checkout holds:** repository validation tooling and documentation only. Full foundation qualification is in progress.
 
