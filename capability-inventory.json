@@ -1,0 +1,12 @@
+{
+  "capabilities": [],
+  "claims": [],
+  "evidence_maturity": "architecture_only",
+  "lifecycle": "local_scaffold",
+  "qualified_owned_schema_ids": [],
+  "repository_name": "CONGRUENTIA-BENCHMARK",
+  "source_metadata": {
+    "path": "repository-domain.json",
+    "sha256": "61b5425da3535f28005ce287b0c8c10accab731be0e0d916bc6a45f1d8856c8d"
+  }
+}

@@ -1,0 +1,112 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+CONGRUENTIA-BENCHMARK — repository foundation
+-->
+
+# Congruentia Benchmark
+
+Congruentia Benchmark is being built to compare scientific models across domains without forcing one metric on all of them, and to measure how well a model knows the limits of its own validity. It covers:
+
+- a benchmark case and report format that carries each domain's own observable, unit and validity window;
+- a reference validator for that format;
+- paired conformance fixtures: one record that must pass and one lossy mutation that must fail;
+- a catalogue of units of independence and validity windows, filled by each domain;
+- a claim-synthesis reducer that rolls several records up into one bounded claim.
+
+Congruentia Benchmark is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The group's seven repositories and their dependencies are described in the group map, `docs/ecosystem.md` in Probantia, which is written once the foundations are complete.
+
+**What this checkout holds:** repository validation tooling and documentation only. Full foundation qualification is in progress.
+
+There is no validate, score or synthesise command, no registered case or report format, and no benchmark result or synthesis.
+
+**What does not exist yet:**
+- a case or report validator;
+- a scoring or synthesis implementation;
+- a registered case or report schema;
+- any benchmark result.
+
+## Boundary
+
+**What this project owns:**
+
+| Record | Scope |
+|---|---|
+| Benchmark case | The scoped observable, quantity, unit, validity domain, reference and analysis edition of one comparison |
+| Benchmark report | Outcomes per case with the evaluation cohort, missing and abstained entries counted apart, exact losses and the admitted claim ceiling |
+| Units and windows catalogue | Each domain's unit of independence and validity window, cited by records rather than restated |
+| Fixture pair package | A passing record and a lossy mutation per rule, with hand-stated expectations |
+| Claim synthesis | A multi-record ceiling bound to its frozen scope, with lineage-disjoint replication counted on the declared unit |
+
+**Static imports:** only Probantia Admission. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
+
+**Records read without importing their code:**
+
+| Source | Records consumed |
+|---|---|
+| Domain projects | case and report data packages and catalogue rows, as data |
+| Shared measurement contracts | the measured-quantity contract of the portfolio, consumed rather than redefined |
+
+**Downstream:** Probantia, Probantia Experiments, Probantia Registry and Probantia Agent Calibration import it.
+
+**Explicit non-claims and operating boundaries:**
+- The format never forces one metric across domains; each case carries its own observable.
+- A missing acquisition, an abstention and an actual zero are three different entries.
+- A synthesis never raises a ceiling above its weakest in-scope record.
+- A simulator never replicates hardware.
+
+## Current tooling
+
+Repository controls inspect:
+- metadata and source attribution;
+- workflows and dependency alignment;
+- native documentation and repository inventory;
+- preflight orchestration.
+
+Metadata declares architecture-only maturity with empty implemented domain capability and claim inventories.
+
+- Use the exact environment in [Contributing](CONTRIBUTING.md).
+- Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
+- See [Validation](VALIDATION.md) for the maintained validation scope.
+
+## Intended evidence
+
+Every report will bind its cases, scorer and data by digest, carry exact decimal or rational losses, and state the claim ceiling admitted for each record it rests on.
+
+None of the planned record schemas is registered or qualified by this foundation.
+
+## Documentation and support
+
+Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff).
+
+**Not claimed:**
+- a hosted service, released package or DOI;
+- a public CI status;
+- a benchmark result, a leaderboard or a synthesis.
+
+## Licence
+
+Source is licensed under [AGPL-3.0-or-later](LICENSE). A commercial licence is available through the contact in [NOTICE](NOTICE.md).
+
+![ANULUM](docs/assets/anulum_logo_company.jpg)
+
+![Fortis Studio](docs/assets/fortis_studio_logo.jpg)
+
+## Text and data mining reservation
+The rightsholder, Miroslav Šotek (ANULUM), expressly reserves the use of the
+works in this repository for text and data mining, including the collection of
+this content for, and its use in, training, fine-tuning or evaluating machine
+learning and artificial intelligence models, in accordance with Article 4(3) of
+Directive (EU) 2019/790 and the national provisions transposing it.
+
+No permission for such use has been granted beyond what the licence in
+`LICENSE` grants. This reservation does not change that licence: uses the
+licence permits remain permitted on its terms, including its attribution and
+share-alike conditions.
+
+Reservation made on 2026-12-03. Requests for permission: contact the
+rightsholder through the contact listed in this repository.

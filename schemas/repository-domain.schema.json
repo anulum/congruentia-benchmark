@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "capabilities": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "claims": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "domain_runtime_dependencies": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "evidence_maturity": {
+      "const": "architecture_only"
+    },
+    "lifecycle": {
+      "const": "local_scaffold"
+    },
+    "owner_group": {
+      "const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"
+    },
+    "planned_owned_schema_ids": {
+      "const": [
+        "congruentia_benchmark.case.v1",
+        "congruentia_benchmark.report.v1",
+        "congruentia_benchmark.units_and_windows_catalogue.v1",
+        "congruentia_benchmark.fixture_pair_package.v1",
+        "congruentia_benchmark.claim_synthesis.v1"
+      ]
+    },
+    "qualified_owned_schema_ids": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "repository_name": {
+      "const": "CONGRUENTIA-BENCHMARK"
+    },
+    "tooling_python": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_version": {
+          "const": "3.13.16"
+        },
+        "design_baseline": {
+          "const": "3.13"
+        },
+        "development_lock_sha256": {
+          "const": "cac895eeb699b5f0ed9c2ef753c7ce8d653f22149315eedfe4ac201e11b6ad80"
+        },
+        "supported_range": {
+          "const": ">=3.13.16,<3.14"
+        }
+      },
+      "required": [
+        "actual_version",
+        "design_baseline",
+        "development_lock_sha256",
+        "supported_range"
+      ],
+      "type": "object"
+    },
+    "validation_profile": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "gotm.enterprise-repository-tier0.local-scaffold"
+        },
+        "profile_sha256": {
+          "const": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c"
+        },
+        "revision": {
+          "const": "2026-10-04"
+        },
+        "standard_sha256": {
+          "const": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
+        }
+      },
+      "required": [
+        "id",
+        "profile_sha256",
+        "revision",
+        "standard_sha256"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "capabilities",
+    "claims",
+    "domain_runtime_dependencies",
+    "evidence_maturity",
+    "lifecycle",
+    "owner_group",
+    "planned_owned_schema_ids",
+    "qualified_owned_schema_ids",
+    "repository_name",
+    "tooling_python",
+    "validation_profile"
+  ],
+  "title": "Congruentia Benchmark local repository metadata",
+  "type": "object"
+}
