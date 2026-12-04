@@ -139,6 +139,30 @@ AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx"), 60),)
 OUTSIDE_CHECKOUT_CHECKS = frozenset({"tests", "wheel-boundary", "repro-build", "guard-mutation"})
 
 
+def outside_temporary_directory(root: Path) -> str:
+    """Return a temporary directory outside the checkout for the outside-checkout checks.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The admitted checkout.
+
+    Returns
+    -------
+    str
+        The caller's temporary directory when it lies outside the checkout. When it lies
+        inside, as a CI workflow's private cache does, the runner's own temporary directory
+        (``RUNNER_TEMP``) if one is provided. Otherwise the caller's directory unchanged, so
+        that the tools refuse it as ``temporary_inside_checkout`` instead of guessing.
+    """
+    configured = Path(tempfile.gettempdir()).resolve()
+    checkout = root.resolve()
+    runner = os.environ.get("RUNNER_TEMP")
+    if (configured == checkout or configured.is_relative_to(checkout)) and runner:
+        return runner
+    return str(configured)
+
+
 @dataclass(frozen=True)
 class CheckResult:
     """Retain a real check outcome without printing child output or exceptions.
@@ -219,7 +243,7 @@ def run_check(root: Path, name: str) -> CheckResult:
                 "PRE_COMMIT_HOME": str(root / ".tool-cache" / "pre-commit"),
             }
             if name in OUTSIDE_CHECKOUT_CHECKS:
-                environment["TMPDIR"] = tempfile.gettempdir()
+                environment["TMPDIR"] = outside_temporary_directory(root)
             command = selected.command
             working_directory = root
             if name in {"gitleaks", "source-spdx"}:
