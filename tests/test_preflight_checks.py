@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from preflight_checks import run_check
+from preflight_checks import outside_temporary_directory, run_check
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -247,8 +247,6 @@ def test_outside_temporary_directory_prefers_the_callers_then_the_runners(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keep an outside directory, use the runner's for an inside one, and never guess otherwise."""
-    from preflight_checks import outside_temporary_directory
-
     outside = tmp_path / "outside"
     outside.mkdir()
     checkout = tmp_path / "checkout"
@@ -261,5 +259,11 @@ def test_outside_temporary_directory_prefers_the_callers_then_the_runners(
     assert outside_temporary_directory(checkout) == str(outside)
     monkeypatch.setattr("tempfile.tempdir", str(checkout))
     assert outside_temporary_directory(checkout) == str(outside)
+    monkeypatch.setenv("RUNNER_TEMP", str(inside))
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
+    monkeypatch.setenv("RUNNER_TEMP", str(checkout))
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
+    monkeypatch.setenv("RUNNER_TEMP", "")
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
     monkeypatch.delenv("RUNNER_TEMP")
     assert outside_temporary_directory(checkout) == str(checkout.resolve())

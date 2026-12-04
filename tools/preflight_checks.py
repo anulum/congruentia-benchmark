@@ -152,13 +152,16 @@ def outside_temporary_directory(root: Path) -> str:
     str
         The caller's temporary directory when it lies outside the checkout. When it lies
         inside, as a CI workflow's private cache does, the runner's own temporary directory
-        (``RUNNER_TEMP``) if one is provided. Otherwise the caller's directory unchanged, so
-        that the tools refuse it as ``temporary_inside_checkout`` instead of guessing.
+        (``RUNNER_TEMP``) if one is provided and lies outside the checkout too. Otherwise the
+        caller's directory unchanged, so that the tools refuse it as
+        ``temporary_inside_checkout`` instead of guessing.
     """
-    configured = Path(tempfile.gettempdir()).resolve()
     checkout = root.resolve()
+    configured = Path(tempfile.gettempdir()).resolve()
+    if not configured.is_relative_to(checkout):
+        return str(configured)
     runner = os.environ.get("RUNNER_TEMP")
-    if (configured == checkout or configured.is_relative_to(checkout)) and runner:
+    if runner and not Path(runner).resolve().is_relative_to(checkout):
         return runner
     return str(configured)
 

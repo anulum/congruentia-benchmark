@@ -6,6 +6,7 @@
         "coverage_scope": "src/congruentia_benchmark",
         "test_modules": [
           "tests/test_catalogue.py",
+          "tests/test_command.py",
           "tests/test_strict_json.py"
         ],
         "validation_anchor": "units-and-windows-catalogue"
@@ -39,6 +40,6 @@
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "a16f6f1485bbe90971110fee05e940b7f723a17ea707f3af39c1a01384ea468c"
+    "sha256": "8d4160db0466f499375cd1915dc6950d19178d50ccaa04683ab29c2423cb60d0"
   }
 }

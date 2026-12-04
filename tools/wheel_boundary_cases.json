@@ -2,7 +2,8 @@
   "cases": [
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "verify",
         "catalogue.json"
       ],
@@ -19,7 +20,8 @@
     },
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "verify",
         "catalogue.json"
       ],
@@ -35,7 +37,8 @@
     },
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "cite",
         "catalogue.json",
         "citation.json"
@@ -55,7 +58,8 @@
     },
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "cite",
         "catalogue.json",
         "citation.json"
@@ -73,7 +77,8 @@
     },
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "verify",
         "absent.json"
       ],
@@ -87,7 +92,8 @@
     },
     {
       "argv": [
-        "congruentia-catalogue",
+        "congruentia-benchmark",
+        "catalogue",
         "score",
         "catalogue.json"
       ],
@@ -96,6 +102,20 @@
         "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}"
       },
       "name": "invalid-invocation",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-benchmark",
+        "verify",
+        "catalogue.json"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "unknown-group",
       "report": {
         "code": "invalid_arguments",
         "status": "invalid_invocation"

@@ -112,6 +112,19 @@
       "tests": [
         "tests/test_catalogue.py"
       ]
+    },
+    {
+      "guards": [
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/congruentia_benchmark/command.py",
+      "tests": [
+        "tests/test_command.py"
+      ]
     }
   ]
 }

@@ -499,8 +499,8 @@ def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
 
 
 _USAGE = (
-    "usage: congruentia-catalogue verify CATALOGUE\n"
-    "       congruentia-catalogue cite CATALOGUE CITATION\n"
+    "usage: congruentia-benchmark catalogue verify CATALOGUE\n"
+    "       congruentia-benchmark catalogue cite CATALOGUE CITATION\n"
     "Exit 0 verified, 2 refused, 3 unavailable input, 4 invalid invocation.\n"
 )
 

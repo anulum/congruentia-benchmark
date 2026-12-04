@@ -449,10 +449,12 @@ def test_command_help_and_process_arguments(
     for flag in ("--help", "-h"):
         stream = io.StringIO()
         assert main([flag], output=stream) == 0
-        assert stream.getvalue().startswith("usage: congruentia-catalogue verify CATALOGUE")
+        assert stream.getvalue().startswith(
+            "usage: congruentia-benchmark catalogue verify CATALOGUE"
+        )
     path = tmp_path / "catalogue.json"
     path.write_bytes(encode(make_document()))
-    monkeypatch.setattr(sys, "argv", ["congruentia-catalogue", "verify", str(path)])
+    monkeypatch.setattr(sys, "argv", ["congruentia-benchmark", "verify", str(path)])
     assert main() == 0
     assert json.loads(capsys.readouterr().out)["status"] == "verified"
 

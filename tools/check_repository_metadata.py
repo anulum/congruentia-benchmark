@@ -49,7 +49,11 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
         "capability_id": "units-and-windows-catalogue",
         "evidence": {
             "coverage_scope": "src/congruentia_benchmark",
-            "test_modules": ["tests/test_catalogue.py", "tests/test_strict_json.py"],
+            "test_modules": [
+                "tests/test_catalogue.py",
+                "tests/test_command.py",
+                "tests/test_strict_json.py",
+            ],
             "validation_anchor": "units-and-windows-catalogue",
         },
         "maturity": "computational_prototype",

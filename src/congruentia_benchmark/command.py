@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# CONGRUENTIA-BENCHMARK — the congruentia-benchmark command
+"""Run the ``congruentia-benchmark`` command: one entry point, one subcommand group per capability.
+
+The command carries the project's name, and each implemented capability adds one group.
+The first group is ``catalogue``:
+
+.. code-block:: text
+
+    congruentia-benchmark catalogue verify CATALOGUE
+    congruentia-benchmark catalogue cite CATALOGUE CITATION
+
+Everything after the group name goes unchanged to the group's own entry point, here
+:func:`congruentia_benchmark.catalogue.main`. That entry point writes the report and
+chooses the exit code.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections.abc import Callable, Sequence
+from typing import TextIO
+
+from congruentia_benchmark import catalogue
+
+__all__ = ["main"]
+
+_GROUPS: dict[str, Callable[..., int]] = {"catalogue": catalogue.main}
+
+_USAGE = (
+    "usage: congruentia-benchmark GROUP ARGUMENTS\n"
+    "groups:\n"
+    "  catalogue  verify CATALOGUE | cite CATALOGUE CITATION\n"
+    "Run 'congruentia-benchmark GROUP --help' for a group's usage.\n"
+    "Exit 0 verified, 2 refused, 3 unavailable input, 4 invalid invocation.\n"
+)
+
+
+def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
+    """Run one subcommand group and return its exit code.
+
+    Parameters
+    ----------
+    argv : sequence of str or None, optional
+        The group name followed by that group's arguments, for example
+        ``catalogue verify CATALOGUE``. Defaults to the process arguments. ``--help``
+        prints the groups.
+    output : text stream or None, optional
+        Report destination, defaulting to standard output. It is passed on to the group.
+
+    Returns
+    -------
+    int
+        The group's exit code. 4, with a JSON ``invalid_invocation`` report, when no
+        known group is named. Help exits zero.
+    """
+    stream = sys.stdout if output is None else output
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments in (["--help"], ["-h"]):
+        stream.write(_USAGE)
+        return 0
+    group = _GROUPS.get(arguments[0]) if arguments else None
+    if group is None:
+        report = {"code": "invalid_arguments", "status": "invalid_invocation"}
+        stream.write(json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n")
+        return 4
+    return group(arguments[1:], output=stream)

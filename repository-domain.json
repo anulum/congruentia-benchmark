@@ -6,6 +6,7 @@
         "coverage_scope": "src/congruentia_benchmark",
         "test_modules": [
           "tests/test_catalogue.py",
+          "tests/test_command.py",
           "tests/test_strict_json.py"
         ],
         "validation_anchor": "units-and-windows-catalogue"

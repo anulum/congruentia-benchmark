@@ -31,9 +31,9 @@ The Python repository controls and their dedicated tests are enrolled in:
 
 ## Units-and-windows catalogue
 
-The first implemented capability is the catalogue verifier, `congruentia_benchmark.catalogue`, with its command `congruentia-catalogue`.
+The first implemented capability is the catalogue verifier, `congruentia_benchmark.catalogue`, run as `congruentia-benchmark catalogue verify|cite` through the command module `congruentia_benchmark.command`.
 
-**What its tests establish** (`tests/test_catalogue.py`, `tests/test_strict_json.py`):
+**What its tests establish** (`tests/test_catalogue.py`, `tests/test_strict_json.py`, `tests/test_command.py`):
 - a catalogue file must be its own RFC 8785 serialisation, so the file digest is the catalogue identity;
 - strict JSON: duplicate keys, binary floats, non-finite numbers, integers outside I-JSON, lone surrogates and excess nesting are refused;
 - every row's id is its domain, case-kind slug and field, and its text matches its digest;

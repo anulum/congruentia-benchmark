@@ -21,7 +21,7 @@ authors = [{ name = "Miroslav Šotek", email = "protoscience@anulum.li" }]
 dependencies = []
 
 [project.scripts]
-congruentia-catalogue = "congruentia_benchmark.catalogue:main"
+congruentia-benchmark = "congruentia_benchmark.command:main"
 
 [tool.ruff]
 target-version = "py313"

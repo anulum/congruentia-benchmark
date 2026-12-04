@@ -12,11 +12,11 @@ CONGRUENTIA-BENCHMARK — units-and-windows catalogue reference
 
 The catalogue keeps each domain's statement about a case kind verbatim, one row per field, under a stable `row_id`. A record cites rows by id under the catalogue's digest and never restates them.
 
-The command verifies a catalogue file, or a record's citation block against it:
+The `catalogue` group of the [`congruentia-benchmark` command](command.md) verifies a catalogue file, or a record's citation block against it:
 
 ```text
-congruentia-catalogue verify CATALOGUE
-congruentia-catalogue cite CATALOGUE CITATION
+congruentia-benchmark catalogue verify CATALOGUE
+congruentia-benchmark catalogue cite CATALOGUE CITATION
 ```
 
 It prints one JSON report and exits 0 when verified, 2 when refused, 3 when an input is unavailable and 4 for an invalid invocation.

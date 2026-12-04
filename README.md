@@ -76,7 +76,7 @@ Metadata declares computational-prototype maturity with one implemented capabili
 
 ## Units-and-windows catalogue
 
-`congruentia_benchmark.catalogue` verifies a catalogue of verbatim domain statements and the records that cite its rows. The command `congruentia-catalogue` verifies a catalogue file or a citation block and prints one JSON report. See the [catalogue reference](docs/api/catalogue.md) and [Validation](VALIDATION.md#units-and-windows-catalogue).
+`congruentia_benchmark.catalogue` verifies a catalogue of verbatim domain statements and the records that cite its rows. The command `congruentia-benchmark catalogue verify` checks a catalogue file, and `congruentia-benchmark catalogue cite` checks a citation block against it; each prints one JSON report. See the [catalogue reference](docs/api/catalogue.md) and [Validation](VALIDATION.md#units-and-windows-catalogue).
 
 - Use the exact environment in [Contributing](CONTRIBUTING.md).
 - Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
