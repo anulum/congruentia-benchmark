@@ -97,8 +97,26 @@ def _decode(root: Path, name: str) -> str | DocumentationIssue:
         return DocumentationIssue(name, "invalid_document_utf8")
 
 
+def api_source_name(module: str) -> str:
+    """Return the repository path of a documented module.
+
+    Parameters
+    ----------
+    module : str
+        A dotted package module, which lives under ``src``, or a bare tool name.
+
+    Returns
+    -------
+    str
+        ``src/<package>/<module>.py`` for a dotted name, else ``tools/<name>.py``.
+    """
+    if "." in module:
+        return "src/" + module.replace(".", "/") + ".py"
+    return "tools/" + module + ".py"
+
+
 def _api_anchors(root: Path, module: str) -> frozenset[str] | DocumentationIssue:
-    name = "tools/" + module + ".py"
+    name = api_source_name(module)
     source = _decode(root, name)
     if isinstance(source, DocumentationIssue):
         return source
@@ -279,7 +297,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
             if not pre and fragment.strip().startswith(":::")
         ]
         for module in directives:
-            path = root / "tools" / (module + ".py")
+            path = root / api_source_name(module)
             if module not in API_MODULES or not path.is_file() or _linked(root, path):
                 reasons.append(DocumentationIssue(name, "api_reference_unavailable"))
         if not name.startswith("docs/"):

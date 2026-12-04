@@ -1,12 +1,44 @@
 {
-  "capabilities": [],
+  "capabilities": [
+    {
+      "capability_id": "units-and-windows-catalogue",
+      "evidence": {
+        "coverage_scope": "src/congruentia_benchmark",
+        "test_modules": [
+          "tests/test_catalogue.py",
+          "tests/test_strict_json.py"
+        ],
+        "validation_anchor": "units-and-windows-catalogue"
+      },
+      "maturity": "computational_prototype",
+      "module": "congruentia_benchmark.catalogue",
+      "public_entry_points": [
+        "Catalogue",
+        "CatalogueError",
+        "CatalogueRow",
+        "Citation",
+        "DomainSignOff",
+        "SourceReference",
+        "case_kind_slug",
+        "load_catalogue",
+        "main",
+        "parse_catalogue",
+        "verify_citation"
+      ],
+      "schema_ids_qualified": [
+        "congruentia_benchmark.units_and_windows_catalogue.v1"
+      ]
+    }
+  ],
   "claims": [],
-  "evidence_maturity": "architecture_only",
+  "evidence_maturity": "computational_prototype",
   "lifecycle": "public_repository",
-  "qualified_owned_schema_ids": [],
+  "qualified_owned_schema_ids": [
+    "congruentia_benchmark.units_and_windows_catalogue.v1"
+  ],
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "37e8595ab6d45ff6153767213623a2e21bbb588adf3b11ba2ac33f1e2b2e102e"
+    "sha256": "a16f6f1485bbe90971110fee05e940b7f723a17ea707f3af39c1a01384ea468c"
   }
 }

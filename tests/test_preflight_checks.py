@@ -207,6 +207,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         "LICENSES/AGPL-3.0-or-later.txt",
         "REUSE.toml",
     }
+    # REUSE does not record empty files, such as the PEP 561 marker py.typed.
+    ancillary |= {name for name in PUBLIC_PATHS - DIRECTORIES if not (ROOT / name).stat().st_size}
     assert set(records) == PUBLIC_PATHS - DIRECTORIES - ancillary
     assert all(
         records[name] == hashlib.sha1((ROOT / name).read_bytes(), usedforsecurity=False).hexdigest()
@@ -230,3 +232,10 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     target.unlink()
     target.mkdir()
     assert run_check(tmp_path, "source-spdx").code == "required_check_unavailable"
+
+
+def test_outside_checkout_check_keeps_the_callers_temporary_directory() -> None:
+    """Run a check that builds outside the checkout with the caller's temporary directory."""
+    result = run_check(ROOT, "repro-build")
+    assert result.exit_code == 0, result
+    assert result.code == "check_passed"

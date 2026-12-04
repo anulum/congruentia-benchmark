@@ -155,11 +155,35 @@ Each source is limited to four MiB and the inspected tree to 512 entries. Git qu
 
 ::: repository_git
 
+## Capability grounding
+
+The inventory check grounds each declared capability in tracked files without importing repository code: its module under `src`, the public names that module defines and exports, the schemas the repository hosts, its test modules, its heading in Validation and source in its coverage scope.
+
+::: capability_grounding
+
+## Installed-artefact boundary
+
+The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout with no dependencies and no index, and exercised there. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, and the installed exports and commands must match the declared capability.
+
+::: wheel_boundary
+
+## Reproducible wheel
+
+Two exports of the files in the Git index, at different paths and with shifted modification times, must build byte-identical wheels with a fixed build date. The claim covers this pure-Python wheel for this interpreter and platform only.
+
+::: repro_build
+
+## Guard mutation
+
+Every decision guard of the package is removed, flipped at its comparison boundary, swapped between `and` and `or`, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.
+
+::: guard_mutation
+
 ## Preflight orchestration
 
 The full command is intended for CI or an explicitly reserved pre-push environment:
 
-    .venv/bin/python tools/preflight.py --root . --profile local-scaffold --json
+    .venv/bin/python tools/preflight.py --root . --profile implemented-capability --json
 
 Focused diagnosis runs only maintained named checks:
 

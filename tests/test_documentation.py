@@ -39,7 +39,9 @@ def candidate(tmp_path: Path) -> Path:
         SOURCE / "LICENSE",
     ]:
         shutil.copyfile(path, root / path.name)
-    for relative in sorted(name for name in PUBLIC_PATHS if name.startswith(("docs/", "tools/"))):
+    for relative in sorted(
+        name for name in PUBLIC_PATHS if name.startswith(("docs/", "src/", "tools/"))
+    ):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / relative, target)

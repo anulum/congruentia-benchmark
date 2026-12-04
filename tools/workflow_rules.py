@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from check_repository_metadata import SCOPE
+
 PROVENANCE_SHA256 = "52c1b2e73c8f8964b14aa03c52c97c9bcc5a35e6248f66bd4193e91c8f2cc2d8"
 ROLES = {
     "ci.yml": "correctness",
@@ -124,7 +126,7 @@ class WorkflowReport:
         """Return the named workflow-policy report without an execution verdict."""
         return {
             "gate": "workflow_policy",
-            "scope": "local_scaffold",
+            "scope": SCOPE,
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "reasons": [{"path": x.path, "code": x.code} for x in self.reasons],
         }
@@ -165,7 +167,7 @@ def _action_valid(action: str, inputs: object) -> bool:
             "languages": "python",
             "build-mode": "none",
             "tools": ".tool-cache/codeql/bundle.tar.gz",
-            "config": "paths:\n  - tools\n  - tests",
+            "config": "paths:\n  - src\n  - tools\n  - tests",
             "ram": 4096,
             "threads": 2,
         }

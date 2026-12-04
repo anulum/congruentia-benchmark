@@ -21,7 +21,9 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from check_repository_metadata import (
+    CAPABILITIES,
     PLANNED_OWNED_SCHEMA_IDS,
+    SCOPE,
     main,
     repository_schema,
     validate_repository_metadata,
@@ -80,7 +82,7 @@ def _report(result: subprocess.CompletedProcess[str], exit_code: int) -> dict[st
     report: dict[str, object] = json.loads(result.stdout)
     assert set(report) == {"gate", "scope", "status", "reasons"}
     assert report["gate"] == "repository_metadata"
-    assert report["scope"] == "local_scaffold"
+    assert report["scope"] == SCOPE
     assert report["status"] == {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[exit_code]
     return report
 
@@ -117,39 +119,65 @@ def test_schema_generation_is_valid_and_has_no_persistent_mutable_selection() ->
 
 
 @pytest.mark.parametrize(
-    ("path", "value"),
+    ("path", "value", "invariants"),
     [
-        ("repository_name", "another-project"),
-        ("owner_group", "another-group"),
-        ("lifecycle", "implemented_capability"),
-        ("lifecycle", "local_scaffold"),
-        ("public_remote", "https://github.com/anulum/another-project"),
-        ("public_remote", "https://github.com/anulum/CONGRUENTIA-BENCHMARK"),
-        ("evidence_maturity", "qualified"),
-        ("capabilities", ["run"]),
-        ("claims", ["equivalent"]),
-        ("qualified_owned_schema_ids", ["congruentia_benchmark.case.v1"]),
-        ("domain_runtime_dependencies", ["numpy"]),
-        ("planned_owned_schema_ids", []),
-        ("planned_owned_schema_ids", list(PLANNED_OWNED_SCHEMA_IDS[:1])),
-        ("planned_owned_schema_ids", list(PLANNED_OWNED_SCHEMA_IDS[1:])),
-        ("planned_owned_schema_ids", list(reversed(PLANNED_OWNED_SCHEMA_IDS))),
-        ("planned_owned_schema_ids", [*PLANNED_OWNED_SCHEMA_IDS[:-1], PLANNED_OWNED_SCHEMA_IDS[0]]),
-        ("validation_profile.id", "another-profile"),
-        ("validation_profile.revision", "older"),
-        ("validation_profile.profile_sha256", "0" * 64),
-        ("validation_profile.standard_sha256", "0" * 64),
-        ("tooling_python.actual_version", "3.12.0"),
-        ("tooling_python.design_baseline", "3.12"),
-        ("tooling_python.supported_range", ">=3.12"),
-        ("tooling_python.development_lock_sha256", "0" * 64),
-        ("schema_id", "unselected-evidence-format"),
-        ("claims", None),
-        ("capabilities", False),
+        ("repository_name", "another-project", []),
+        ("owner_group", "another-group", []),
+        ("lifecycle", "implemented_capability", []),
+        ("lifecycle", "local_scaffold", []),
+        ("public_remote", "https://github.com/anulum/another-project", []),
+        ("public_remote", "https://github.com/anulum/CONGRUENTIA-BENCHMARK", []),
+        (
+            "evidence_maturity",
+            "qualified",
+            ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
+        ),
+        (
+            "capabilities",
+            ["run"],
+            ["maturity_capability_mismatch", "qualified_schema_ids_not_union"],
+        ),
+        ("claims", ["equivalent"], []),
+        (
+            "qualified_owned_schema_ids",
+            ["congruentia_benchmark.case.v1"],
+            ["qualified_schema_ids_not_union"],
+        ),
+        ("domain_runtime_dependencies", ["numpy"], []),
+        ("planned_owned_schema_ids", [], []),
+        ("planned_owned_schema_ids", list(PLANNED_OWNED_SCHEMA_IDS[:1]), []),
+        ("planned_owned_schema_ids", list(PLANNED_OWNED_SCHEMA_IDS[1:]), []),
+        ("planned_owned_schema_ids", list(reversed(PLANNED_OWNED_SCHEMA_IDS)), []),
+        (
+            "planned_owned_schema_ids",
+            [*PLANNED_OWNED_SCHEMA_IDS[:-1], PLANNED_OWNED_SCHEMA_IDS[0]],
+            [],
+        ),
+        ("validation_profile.id", "another-profile", []),
+        ("validation_profile.revision", "older", []),
+        ("validation_profile.profile_sha256", "0" * 64, []),
+        ("validation_profile.standard_sha256", "0" * 64, []),
+        ("tooling_python.actual_version", "3.12.0", []),
+        ("tooling_python.design_baseline", "3.12", []),
+        ("tooling_python.supported_range", ">=3.12", []),
+        ("tooling_python.development_lock_sha256", "0" * 64, []),
+        ("schema_id", "unselected-evidence-format", []),
+        ("claims", None, []),
+        ("capabilities", False, ["maturity_capability_mismatch", "qualified_schema_ids_not_union"]),
+        (
+            "evidence_maturity",
+            "architecture_only",
+            ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
+        ),
+        (
+            "capabilities",
+            [{**CAPABILITIES[0], "maturity": "qualified"}],
+            ["capability_maturity_exceeds_repository"],
+        ),
     ],
 )
 def test_each_selected_identity_claim_and_toolchain_boundary_refuses(
-    candidate: Path, path: str, value: object
+    candidate: Path, path: str, value: object, invariants: list[str]
 ) -> None:
     """Reject every independently changed field through the real public file API."""
     target = candidate / INPUTS[0]
@@ -164,7 +192,10 @@ def test_each_selected_identity_claim_and_toolchain_boundary_refuses(
     target.write_text(json.dumps(metadata))
     assert not Draft202012Validator(repository_schema()).is_valid(metadata)
     report = _api_report(candidate, 2)
-    assert report["reasons"] == [{"path": INPUTS[0], "code": "metadata_not_selected"}]
+    assert report["reasons"] == [
+        *({"path": INPUTS[0], "code": code} for code in invariants),
+        {"path": INPUTS[0], "code": "metadata_not_selected"},
+    ]
 
 
 @pytest.mark.parametrize(
@@ -229,6 +260,8 @@ def test_candidate_schema_cannot_accept_its_own_new_claims(candidate: Path) -> N
     (candidate / INPUTS[0]).write_text('{"claims":["equivalent"]}\n')
     assert _report(_invoke(candidate), 4)["reasons"] == [
         {"path": INPUTS[1], "code": "schema_not_selected"},
+        {"path": INPUTS[0], "code": "maturity_capability_mismatch"},
+        {"path": INPUTS[0], "code": "qualified_schema_ids_not_union"},
         {"path": INPUTS[0], "code": "metadata_not_selected"},
     ]
 

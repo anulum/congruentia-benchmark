@@ -72,7 +72,11 @@ Repository controls inspect:
 - native documentation and repository inventory;
 - preflight orchestration.
 
-Metadata declares architecture-only maturity with empty implemented domain capability and claim inventories.
+Metadata declares computational-prototype maturity with one implemented capability, the units-and-windows catalogue verifier, and an empty claim inventory.
+
+## Units-and-windows catalogue
+
+`congruentia_benchmark.catalogue` verifies a catalogue of verbatim domain statements and the records that cite its rows. The command `congruentia-catalogue` verifies a catalogue file or a citation block and prints one JSON report. See the [catalogue reference](docs/api/catalogue.md) and [Validation](VALIDATION.md#units-and-windows-catalogue).
 
 - Use the exact environment in [Contributing](CONTRIBUTING.md).
 - Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
@@ -82,7 +86,7 @@ Metadata declares architecture-only maturity with empty implemented domain capab
 
 Every report will bind its cases, scorer and data by digest, carry exact decimal or rational losses, and state the claim ceiling admitted for each record it rests on.
 
-None of the planned record schemas is registered or qualified by this foundation.
+Of the planned record schemas, only the units-and-windows catalogue schema is qualified here, through its verifier and tests. None is registered.
 
 ## Documentation and support
 

@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "verify",
+        "catalogue.json"
+      ],
+      "exit": 0,
+      "files": {
+        "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}"
+      },
+      "name": "verify-valid",
+      "report": {
+        "catalogue_sha256": "0c9a292ddda6fdac5ed32444930d498e0c2709a25697f3b7a4c28df781f6c2d6",
+        "rows": 1,
+        "status": "verified"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "verify",
+        "catalogue.json"
+      ],
+      "exit": 2,
+      "files": {
+        "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}\n"
+      },
+      "name": "verify-not-canonical",
+      "report": {
+        "code": "document_not_canonical",
+        "status": "refused"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "cite",
+        "catalogue.json",
+        "citation.json"
+      ],
+      "exit": 0,
+      "files": {
+        "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}",
+        "citation.json": "{\"catalogue_sha256\": \"0c9a292ddda6fdac5ed32444930d498e0c2709a25697f3b7a4c28df781f6c2d6\", \"row_ids\": [\"example-domain/timing-run/unit_of_independence\"]}"
+      },
+      "name": "cite-valid",
+      "report": {
+        "row_ids": [
+          "example-domain/timing-run/unit_of_independence"
+        ],
+        "status": "verified"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "cite",
+        "catalogue.json",
+        "citation.json"
+      ],
+      "exit": 2,
+      "files": {
+        "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}",
+        "citation.json": "{\"catalogue_sha256\": \"0c9a292ddda6fdac5ed32444930d498e0c2709a25697f3b7a4c28df781f6c2d6\", \"row_ids\": [\"example-domain/timing-run/unit_of_independence\"], \"text\": \"Two runs share one seed; the seed is the unit.\"}"
+      },
+      "name": "cite-restated",
+      "report": {
+        "code": "row_restated",
+        "status": "refused"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "verify",
+        "absent.json"
+      ],
+      "exit": 3,
+      "files": {},
+      "name": "verify-missing",
+      "report": {
+        "code": "input_unavailable",
+        "status": "unavailable"
+      }
+    },
+    {
+      "argv": [
+        "congruentia-catalogue",
+        "score",
+        "catalogue.json"
+      ],
+      "exit": 4,
+      "files": {
+        "catalogue.json": "{\"catalogue_id\":\"boundary-check\",\"domains\":[{\"domain\":\"example-domain\",\"evidence_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"signed_off\"}],\"edition\":\"0.1.0\",\"rows\":[{\"case_kind\":\"Timing run\",\"domain\":\"example-domain\",\"field\":\"unit_of_independence\",\"field_label\":\"Unit of independence\",\"row_id\":\"example-domain/timing-run/unit_of_independence\",\"source\":{\"line\":3,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"Two runs share one seed; the seed is the unit.\",\"text_sha256\":\"74af0dfb290c22513f97446eadd9b1031f58c35c94001f31f0555ba3ac54968a\"}],\"schema\":\"congruentia_benchmark.units_and_windows_catalogue.v1\"}"
+      },
+      "name": "invalid-invocation",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    }
+  ]
+}

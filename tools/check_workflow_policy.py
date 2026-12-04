@@ -161,7 +161,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         for filename in files:
             relative = (directory / filename).relative_to(root).as_posix()
             suffix = Path(filename).suffix.lower()
-            if suffix == ".py" and not relative.startswith(("tools/", "tests/")):
+            if suffix == ".py" and not relative.startswith(("src/", "tools/", "tests/")):
                 reasons.append(WorkflowIssue("source_tree", "python_analysis_scope_omitted"))
             elif suffix in {
                 ".rs",

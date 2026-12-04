@@ -1,0 +1,573 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# CONGRUENTIA-BENCHMARK — units-and-windows catalogue
+"""Verify a units-and-windows catalogue and the records that cite its rows.
+
+Each domain states, in its own words, the observables, unit of independence, nesting,
+validity window, invalidating conditions, reference kinds, denominators, uncertainty
+and rights of its case kinds. The catalogue keeps every statement verbatim as one row
+with a stable ``row_id`` and the digest of its text and source. A record cites rows by
+id under the catalogue's digest. A record that restates a row's text, or carries any
+other content in its citation, is refused: the domain decides and the record only
+points.
+
+The catalogue file must be its own RFC 8785 serialisation, so the file digest and the
+catalogue digest are one identity.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import BinaryIO, Literal, TextIO
+
+from congruentia_benchmark._strict_json import (
+    JsonValue,
+    StrictJsonCode,
+    StrictJsonError,
+    canonical_bytes,
+    parse_strict,
+)
+
+__all__ = [
+    "Catalogue",
+    "CatalogueError",
+    "CatalogueRow",
+    "Citation",
+    "DomainSignOff",
+    "SourceReference",
+    "case_kind_slug",
+    "load_catalogue",
+    "main",
+    "parse_catalogue",
+    "verify_citation",
+]
+
+SCHEMA_ID = "congruentia_benchmark.units_and_windows_catalogue.v1"
+MAX_CATALOGUE_BYTES = 4 * 1024 * 1024
+MAX_CITATION_BYTES = 1024 * 1024
+MAX_SLUG_LENGTH = 60
+FIELDS = frozenset(
+    {
+        "calibration_unit",
+        "denominators",
+        "invalidating_conditions",
+        "nesting",
+        "nominal_coverage_level",
+        "observables",
+        "rank_rule",
+        "reference_kinds",
+        "rights",
+        "source_authority",
+        "uncertainty",
+        "unit_of_independence",
+        "validity_window",
+    }
+)
+
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
+_EDITION = re.compile(r"(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})")
+_SLUG_SEPARATOR = re.compile(r"[^a-z0-9]+")
+
+type RefusalCode = (
+    StrictJsonCode
+    | Literal[
+        "catalogue_digest_mismatch",
+        "document_not_canonical",
+        "domain_duplicate",
+        "domain_not_signed_off",
+        "domain_without_rows",
+        "domains_not_in_canonical_order",
+        "duplicate_row_citation",
+        "empty_citation",
+        "empty_text",
+        "field_not_catalogued",
+        "invalid_value",
+        "missing_field",
+        "not_regular_file",
+        "row_domain_undeclared",
+        "row_id_duplicate",
+        "row_id_mismatch",
+        "row_restated",
+        "row_text_digest_mismatch",
+        "rows_not_in_canonical_order",
+        "sign_off_inconsistent",
+        "unexpected_field",
+        "unknown_row_id",
+        "wrong_schema",
+        "wrong_type",
+    ]
+)
+
+
+class CatalogueError(ValueError):
+    """Refusal of a catalogue or a citation, with a stable code.
+
+    Parameters
+    ----------
+    code : str
+        Stable refusal code.
+    detail : str
+        Bounded context naming the location, never the refused content.
+    """
+
+    def __init__(self, code: RefusalCode, detail: str) -> None:
+        super().__init__(f"{code}: {detail}")
+        self.code: RefusalCode = code
+        self.detail = detail
+
+
+@dataclass(frozen=True, slots=True)
+class SourceReference:
+    """The domain document a row was extracted from, by digest and line only."""
+
+    sha256: str
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueRow:
+    """One verbatim domain statement."""
+
+    row_id: str
+    domain: str
+    case_kind: str
+    field: str
+    field_label: str
+    text: str
+    text_sha256: str
+    source: SourceReference
+
+
+@dataclass(frozen=True, slots=True)
+class DomainSignOff:
+    """A domain's sign-off of its rows, with the digest of its sign-off evidence."""
+
+    domain: str
+    status: Literal["signed_off", "pending"]
+    evidence_sha256: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Catalogue:
+    """A verified catalogue edition."""
+
+    catalogue_id: str
+    edition: str
+    catalogue_sha256: str
+    domains: tuple[DomainSignOff, ...]
+    rows: tuple[CatalogueRow, ...]
+
+    def row(self, row_id: str) -> CatalogueRow:
+        """Return the row with this id.
+
+        Parameters
+        ----------
+        row_id : str
+            A row id of this catalogue.
+
+        Returns
+        -------
+        CatalogueRow
+            The row.
+
+        Raises
+        ------
+        CatalogueError
+            ``unknown_row_id`` when the catalogue has no such row.
+        """
+        for candidate in self.rows:
+            if candidate.row_id == row_id:
+                return candidate
+        raise CatalogueError("unknown_row_id", "a cited row id is not in the catalogue")
+
+
+@dataclass(frozen=True, slots=True)
+class Citation:
+    """A verified citation: the catalogue digest and the cited rows, in citation order."""
+
+    catalogue_sha256: str
+    rows: tuple[CatalogueRow, ...]
+
+
+def case_kind_slug(case_kind: str) -> str:
+    """Return the row-id slug of a case kind.
+
+    Parameters
+    ----------
+    case_kind : str
+        The domain's case-kind label.
+
+    Returns
+    -------
+    str
+        Lowercase ASCII letters and digits joined by single hyphens, stripped and
+        then cut to ``MAX_SLUG_LENGTH`` characters.
+    """
+    return _SLUG_SEPARATOR.sub("-", case_kind.lower()).strip("-")[:MAX_SLUG_LENGTH]
+
+
+def _closed(value: JsonValue, required: frozenset[str], where: str) -> dict[str, JsonValue]:
+    if not isinstance(value, dict):
+        raise CatalogueError("wrong_type", f"{where} must be an object")
+    missing = required - value.keys()
+    if missing:
+        raise CatalogueError("missing_field", f"{where} lacks {sorted(missing)[0]}")
+    extra = value.keys() - required
+    if extra:
+        raise CatalogueError("unexpected_field", f"{where} has {sorted(extra)[0]}")
+    return value
+
+
+def _text(value: JsonValue, where: str) -> str:
+    if not isinstance(value, str):
+        raise CatalogueError("wrong_type", f"{where} must be a string")
+    return value
+
+
+def _matching(value: JsonValue, pattern: re.Pattern[str], where: str) -> str:
+    text = _text(value, where)
+    if pattern.fullmatch(text) is None:
+        raise CatalogueError("invalid_value", f"{where} has an invalid form")
+    return text
+
+
+def _array(value: JsonValue, where: str) -> list[JsonValue]:
+    if not isinstance(value, list):
+        raise CatalogueError("wrong_type", f"{where} must be an array")
+    return value
+
+
+def _sign_off(value: JsonValue, where: str) -> DomainSignOff:
+    entry = _closed(value, frozenset({"domain", "status", "evidence_sha256"}), where)
+    domain = _matching(entry["domain"], _NAME, f"{where}.domain")
+    status = entry["status"]
+    evidence = entry["evidence_sha256"]
+    if status == "signed_off":
+        return DomainSignOff(
+            domain, "signed_off", _matching(evidence, _HEX64, f"{where}.evidence_sha256")
+        )
+    if status == "pending":
+        if evidence is not None:
+            raise CatalogueError("sign_off_inconsistent", f"{where} is pending but names evidence")
+        return DomainSignOff(domain, "pending", None)
+    raise CatalogueError("invalid_value", f"{where}.status is not signed_off or pending")
+
+
+def _source(value: JsonValue, where: str) -> SourceReference:
+    entry = _closed(value, frozenset({"sha256", "line"}), where)
+    line = entry["line"]
+    if type(line) is not int:
+        raise CatalogueError("wrong_type", f"{where}.line must be an integer")
+    if line < 1:
+        raise CatalogueError("invalid_value", f"{where}.line must be positive")
+    return SourceReference(_matching(entry["sha256"], _HEX64, f"{where}.sha256"), line)
+
+
+_ROW_FIELDS = frozenset(
+    {"row_id", "domain", "case_kind", "field", "field_label", "text", "text_sha256", "source"}
+)
+
+
+def _row(value: JsonValue, where: str) -> CatalogueRow:
+    entry = _closed(value, _ROW_FIELDS, where)
+    domain = _matching(entry["domain"], _NAME, f"{where}.domain")
+    case_kind = _text(entry["case_kind"], f"{where}.case_kind")
+    field = _text(entry["field"], f"{where}.field")
+    if field not in FIELDS:
+        raise CatalogueError("field_not_catalogued", f"{where}.field is not a catalogue field")
+    slug = case_kind_slug(case_kind)
+    if not slug:
+        raise CatalogueError("invalid_value", f"{where}.case_kind has no slug characters")
+    row_id = _text(entry["row_id"], f"{where}.row_id")
+    if row_id != f"{domain}/{slug}/{field}":
+        raise CatalogueError("row_id_mismatch", f"{where}.row_id is not domain/case-kind/field")
+    text = _text(entry["text"], f"{where}.text")
+    if not text.strip():
+        raise CatalogueError("empty_text", f"{where}.text is empty")
+    text_sha256 = _matching(entry["text_sha256"], _HEX64, f"{where}.text_sha256")
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != text_sha256:
+        raise CatalogueError("row_text_digest_mismatch", f"{where}.text differs from its digest")
+    return CatalogueRow(
+        row_id=row_id,
+        domain=domain,
+        case_kind=case_kind,
+        field=field,
+        field_label=_text(entry["field_label"], f"{where}.field_label"),
+        text=text,
+        text_sha256=text_sha256,
+        source=_source(entry["source"], f"{where}.source"),
+    )
+
+
+def _strict(data: bytes, max_bytes: int) -> JsonValue:
+    try:
+        return parse_strict(data, max_bytes=max_bytes)
+    except StrictJsonError as error:
+        raise CatalogueError(error.code, error.detail) from None
+
+
+def parse_catalogue(data: bytes) -> Catalogue:
+    """Verify catalogue bytes and return the catalogue.
+
+    Parameters
+    ----------
+    data : bytes
+        The exact received catalogue file.
+
+    Returns
+    -------
+    Catalogue
+        The verified catalogue, whose ``catalogue_sha256`` is the SHA-256 of ``data``.
+
+    Raises
+    ------
+    CatalogueError
+        For any strict JSON refusal, non-canonical bytes, a schema violation, a
+        row whose id or text digest does not hold, rows or domains out of
+        canonical order, duplicates, undeclared domains or domains without rows.
+    """
+    document = _closed(
+        _strict(data, MAX_CATALOGUE_BYTES),
+        frozenset({"schema", "catalogue_id", "edition", "domains", "rows"}),
+        "catalogue",
+    )
+    if canonical_bytes(document) != data:
+        raise CatalogueError("document_not_canonical", "the file is not its RFC 8785 form")
+    if document["schema"] != SCHEMA_ID:
+        raise CatalogueError("wrong_schema", f"catalogue.schema is not {SCHEMA_ID}")
+    catalogue_id = _matching(document["catalogue_id"], _NAME, "catalogue.catalogue_id")
+    edition = _matching(document["edition"], _EDITION, "catalogue.edition")
+    domains = tuple(
+        _sign_off(item, f"catalogue.domains[{index}]")
+        for index, item in enumerate(_array(document["domains"], "catalogue.domains"))
+    )
+    names = [entry.domain for entry in domains]
+    if len(set(names)) != len(names):
+        raise CatalogueError("domain_duplicate", "catalogue.domains repeats a domain")
+    if names != sorted(names):
+        raise CatalogueError("domains_not_in_canonical_order", "catalogue.domains is not sorted")
+    rows = tuple(
+        _row(item, f"catalogue.rows[{index}]")
+        for index, item in enumerate(_array(document["rows"], "catalogue.rows"))
+    )
+    ids = [row.row_id for row in rows]
+    if len(set(ids)) != len(ids):
+        raise CatalogueError("row_id_duplicate", "catalogue.rows repeats a row id")
+    if ids != sorted(ids):
+        raise CatalogueError(
+            "rows_not_in_canonical_order", "catalogue.rows is not sorted by row_id"
+        )
+    declared = set(names)
+    for index, row in enumerate(rows):
+        if row.domain not in declared:
+            raise CatalogueError(
+                "row_domain_undeclared", f"catalogue.rows[{index}] names an undeclared domain"
+            )
+    covered = {row.domain for row in rows}
+    for name in names:
+        if name not in covered:
+            raise CatalogueError("domain_without_rows", "a declared domain has no rows")
+    return Catalogue(
+        catalogue_id=catalogue_id,
+        edition=edition,
+        catalogue_sha256=hashlib.sha256(data).hexdigest(),
+        domains=domains,
+        rows=rows,
+    )
+
+
+def _read_regular(path: Path, max_bytes: int) -> bytes:
+    """Read at most ``max_bytes + 1`` bytes of one regular file, refusing links and non-files.
+
+    The caller's parser refuses content longer than ``max_bytes``.
+    """
+    if stat.S_ISLNK(path.lstat().st_mode):
+        raise CatalogueError("not_regular_file", "the input path is a symbolic link")
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    handle: BinaryIO | None = None
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise CatalogueError("not_regular_file", "the input path is not a regular file")
+        handle = os.fdopen(descriptor, "rb")
+    finally:
+        if handle is None:
+            os.close(descriptor)
+    with handle:
+        return handle.read(max_bytes + 1)
+
+
+def load_catalogue(path: Path) -> Catalogue:
+    """Read and verify a catalogue file.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        A regular catalogue file; symbolic links are refused.
+
+    Returns
+    -------
+    Catalogue
+        The verified catalogue.
+
+    Raises
+    ------
+    CatalogueError
+        For a link, a non-regular file, oversize content or any refusal of
+        :func:`parse_catalogue`.
+    OSError
+        When the file cannot be opened or read.
+    """
+    return parse_catalogue(_read_regular(path, MAX_CATALOGUE_BYTES))
+
+
+def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
+    texts = {row.text for row in catalogue.rows}
+    stack: list[JsonValue] = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str) and item in texts:
+            return True
+        if isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+    return False
+
+
+def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
+    """Verify that a record's citation block only points at signed-off rows.
+
+    Parameters
+    ----------
+    catalogue : Catalogue
+        The verified catalogue the record names.
+    citation : JsonValue
+        The record's block ``{"catalogue_sha256": ..., "row_ids": [...]}``.
+
+    Returns
+    -------
+    Citation
+        The catalogue digest and the cited rows, in citation order.
+
+    Raises
+    ------
+    CatalogueError
+        ``row_restated`` when the block carries a row's text anywhere,
+        ``unexpected_field`` for any other extra content, ``catalogue_digest_mismatch`` for another
+        catalogue, ``empty_citation``, ``duplicate_row_citation``,
+        ``unknown_row_id``, ``domain_not_signed_off`` and the shape refusals.
+    """
+    if _restates(citation, catalogue):
+        raise CatalogueError("row_restated", "the citation restates a catalogue row")
+    block = _closed(citation, frozenset({"catalogue_sha256", "row_ids"}), "citation")
+    digest = _matching(block["catalogue_sha256"], _HEX64, "citation.catalogue_sha256")
+    if digest != catalogue.catalogue_sha256:
+        raise CatalogueError("catalogue_digest_mismatch", "the citation names another catalogue")
+    ids = _array(block["row_ids"], "citation.row_ids")
+    if not ids:
+        raise CatalogueError("empty_citation", "citation.row_ids is empty")
+    signed = {entry.domain for entry in catalogue.domains if entry.status == "signed_off"}
+    rows: list[CatalogueRow] = []
+    seen: set[str] = set()
+    for index, item in enumerate(ids):
+        row_id = _text(item, f"citation.row_ids[{index}]")
+        if row_id in seen:
+            raise CatalogueError(
+                "duplicate_row_citation", f"citation.row_ids[{index}] repeats a row"
+            )
+        seen.add(row_id)
+        row = catalogue.row(row_id)
+        if row.domain not in signed:
+            raise CatalogueError(
+                "domain_not_signed_off", f"citation.row_ids[{index}] is not signed off"
+            )
+        rows.append(row)
+    return Citation(digest, tuple(rows))
+
+
+_USAGE = (
+    "usage: congruentia-catalogue verify CATALOGUE\n"
+    "       congruentia-catalogue cite CATALOGUE CITATION\n"
+    "Exit 0 verified, 2 refused, 3 unavailable input, 4 invalid invocation.\n"
+)
+
+
+def _report(output: TextIO, payload: dict[str, JsonValue]) -> None:
+    output.write(json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
+    """Run the catalogue command and print one JSON report.
+
+    Parameters
+    ----------
+    argv : sequence of str or None, optional
+        ``verify CATALOGUE`` or ``cite CATALOGUE CITATION``; the process
+        arguments when omitted. ``--help`` prints usage.
+    output : text stream or None, optional
+        Report destination, defaulting to standard output.
+
+    Returns
+    -------
+    int
+        Zero when verified, 2 for a refusal, 3 for an unavailable input and 4
+        for an invalid invocation. Help exits zero.
+    """
+    stream = sys.stdout if output is None else output
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments in (["--help"], ["-h"]):
+        stream.write(_USAGE)
+        return 0
+    if not (
+        (len(arguments) == 2 and arguments[0] == "verify")
+        or (len(arguments) == 3 and arguments[0] == "cite")
+    ):
+        _report(stream, {"status": "invalid_invocation", "code": "invalid_arguments"})
+        return 4
+    try:
+        catalogue = load_catalogue(Path(arguments[1]))
+        if arguments[0] == "verify":
+            _report(
+                stream,
+                {
+                    "catalogue_id": catalogue.catalogue_id,
+                    "catalogue_sha256": catalogue.catalogue_sha256,
+                    "domains": [entry.domain for entry in catalogue.domains],
+                    "edition": catalogue.edition,
+                    "rows": len(catalogue.rows),
+                    "status": "verified",
+                },
+            )
+            return 0
+        citation = verify_citation(
+            catalogue,
+            _strict(_read_regular(Path(arguments[2]), MAX_CITATION_BYTES), MAX_CITATION_BYTES),
+        )
+    except CatalogueError as error:
+        _report(stream, {"status": "refused", "code": error.code, "detail": error.detail})
+        return 2
+    except OSError:
+        _report(stream, {"status": "unavailable", "code": "input_unavailable"})
+        return 3
+    _report(
+        stream,
+        {
+            "catalogue_sha256": citation.catalogue_sha256,
+            "row_ids": [row.row_id for row in citation.rows],
+            "status": "verified",
+        },
+    )
+    return 0

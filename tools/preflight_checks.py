@@ -88,12 +88,12 @@ CHECKS = (
         60,
         "repository_inventory",
     ),
-    Check("ruff", (".venv/bin/ruff", "check", "tools", "tests"), 60),
-    Check("format", (".venv/bin/ruff", "format", "--check", "tools", "tests"), 60),
-    Check("mypy", (".venv/bin/mypy", "--strict", "tools", "tests"), 120),
+    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests"), 60),
+    Check("format", (".venv/bin/ruff", "format", "--check", "src", "tools", "tests"), 60),
+    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests"), 120),
     Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 60),
     Check("documentation", ("/usr/bin/make", "docs"), 120),
-    Check("bandit", (".venv/bin/bandit", "-r", "tools", "-q"), 60),
+    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "-q"), 60),
     Check(
         "gitleaks",
         (
@@ -126,10 +126,17 @@ CHECKS = (
     Check("dependency-audits", ("/usr/bin/make", "dependency-audits"), 300),
     Check("sbom", ("/usr/bin/make", "sbom"), 120),
     Check("tests", ("/usr/bin/make", "test-ci"), 900),
+    Check("wheel-boundary", (PYTHON, "tools/wheel_boundary.py", "--json"), 600, "wheel_boundary"),
+    Check("repro-build", (PYTHON, "tools/repro_build.py", "--json"), 600, "repro_build"),
+    Check("guard-mutation", (PYTHON, "tools/guard_mutation.py", "--json"), 1800, "guard_mutation"),
 )
 
 
 AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx"), 60),)
+#: Checks that build, install or mutate outside the checkout keep the caller's temporary
+#: directory, because the per-check directory lies inside the checkout's cache. The tests
+#: belong here because they exercise the same tools.
+OUTSIDE_CHECKOUT_CHECKS = frozenset({"tests", "wheel-boundary", "repro-build", "guard-mutation"})
 
 
 @dataclass(frozen=True)
@@ -211,6 +218,8 @@ def run_check(root: Path, name: str) -> CheckResult:
                 "XDG_CACHE_HOME": str(root / ".tool-cache"),
                 "PRE_COMMIT_HOME": str(root / ".tool-cache" / "pre-commit"),
             }
+            if name in OUTSIDE_CHECKOUT_CHECKS:
+                environment["TMPDIR"] = tempfile.gettempdir()
             command = selected.command
             working_directory = root
             if name in {"gitleaks", "source-spdx"}:

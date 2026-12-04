@@ -1,10 +1,101 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
+  "else": {
+    "properties": {
+      "evidence_maturity": {
+        "const": "architecture_only"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "capabilities": {
+        "minItems": 1
+      }
+    }
+  },
   "properties": {
     "capabilities": {
-      "maxItems": 0,
-      "type": "array"
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "capability_id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": false,
+            "properties": {
+              "coverage_scope": {
+                "pattern": "^src/congruentia_benchmark(/[a-z_]+)*$",
+                "type": "string"
+              },
+              "test_modules": {
+                "items": {
+                  "pattern": "^tests/test_[a-z0-9_]+\\.py$",
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "validation_anchor": {
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "coverage_scope",
+              "test_modules",
+              "validation_anchor"
+            ],
+            "type": "object"
+          },
+          "maturity": {
+            "enum": [
+              "computational_prototype"
+            ]
+          },
+          "module": {
+            "pattern": "^congruentia_benchmark(\\.[a-z_][a-z0-9_]*)+$",
+            "type": "string"
+          },
+          "public_entry_points": {
+            "items": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schema_ids_qualified": {
+            "items": {
+              "enum": [
+                "congruentia_benchmark.case.v1",
+                "congruentia_benchmark.report.v1",
+                "congruentia_benchmark.units_and_windows_catalogue.v1",
+                "congruentia_benchmark.fixture_pair_package.v1",
+                "congruentia_benchmark.claim_synthesis.v1"
+              ]
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "capability_id",
+          "evidence",
+          "maturity",
+          "module",
+          "public_entry_points",
+          "schema_ids_qualified"
+        ],
+        "type": "object"
+      },
+      "type": "array",
+      "uniqueItems": true
     },
     "claims": {
       "maxItems": 0,
@@ -15,7 +106,10 @@
       "type": "array"
     },
     "evidence_maturity": {
-      "const": "architecture_only"
+      "enum": [
+        "architecture_only",
+        "computational_prototype"
+      ]
     },
     "lifecycle": {
       "const": "public_repository"
@@ -36,8 +130,9 @@
       "const": "https://github.com/anulum/congruentia-benchmark"
     },
     "qualified_owned_schema_ids": {
-      "maxItems": 0,
-      "type": "array"
+      "const": [
+        "congruentia_benchmark.units_and_windows_catalogue.v1"
+      ]
     },
     "repository_name": {
       "const": "CONGRUENTIA-BENCHMARK"
@@ -105,6 +200,13 @@
     "tooling_python",
     "validation_profile"
   ],
+  "then": {
+    "properties": {
+      "evidence_maturity": {
+        "const": "computational_prototype"
+      }
+    }
+  },
   "title": "Congruentia Benchmark local repository metadata",
   "type": "object"
 }

@@ -18,7 +18,7 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "4657c2111a49778fb567e41113a510a833b4b9d6ff6706cbe8a78ddfa4bddd9a",
+    "mkdocs.yml": "4b6a83fafc9cc2ddbf868de8575443f04de18762e8bff5039775d0dd637e825d",
     "tools/documentation_hooks.py": "f22ed5c2c43b2f239393ed0b6c25f33c7f6015914c1c9561fd4378cf5fa1ec27",
     "CITATION.cff": "ec309db2320996858b58b0ff87643ea074921dfa0606aff7cea13ea7f609fe95",
     ".zenodo.json": "624a216e5db73859b5fce36f5050612f8424ef083af835d0e3f7a6efa7c8379c",
@@ -70,6 +70,11 @@ API_MODULES = frozenset(
         "repository_policy",
         "repository_tree",
         "repository_git",
+        "capability_grounding",
+        "wheel_boundary",
+        "repro_build",
+        "guard_mutation",
+        "congruentia_benchmark.catalogue",
     }
 )
 PRIVATE_PARTS = frozenset({"internal", ".coordination", "agentic-shared", "agentic_project_memory"})

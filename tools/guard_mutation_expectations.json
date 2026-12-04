@@ -1,0 +1,117 @@
+{
+  "description": "Hand-written decision guards per module, from reading the source; independent of the tool's own enumeration.",
+  "modules": [
+    {
+      "guards": [
+        {
+          "count": 1,
+          "function": "_pairs",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_bounded_int",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_check_tree",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "parse_strict",
+          "kind": "raise"
+        },
+        {
+          "count": 4,
+          "function": "_serialise",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/congruentia_benchmark/_strict_json.py",
+      "tests": [
+        "tests/test_strict_json.py",
+        "tests/test_catalogue.py"
+      ]
+    },
+    {
+      "guards": [
+        {
+          "count": 1,
+          "function": "Catalogue.row",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_array",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "_closed",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_matching",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_read_regular",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_restates",
+          "kind": "return"
+        },
+        {
+          "count": 5,
+          "function": "_row",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_sign_off",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_sign_off",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "_source",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_text",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "main",
+          "kind": "return"
+        },
+        {
+          "count": 8,
+          "function": "parse_catalogue",
+          "kind": "raise"
+        },
+        {
+          "count": 5,
+          "function": "verify_citation",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/congruentia_benchmark/catalogue.py",
+      "tests": [
+        "tests/test_catalogue.py"
+      ]
+    }
+  ]
+}

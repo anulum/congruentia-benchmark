@@ -23,6 +23,7 @@ nav:
   - Overview: index.md
   - Architecture: ARCHITECTURE.md
   - Validation tooling: validation-tooling.md
+  - Catalogue reference: api/catalogue.md
   - Data and authority boundaries: THREAT_MODEL.md
   - Repository boundary: adr/0001-repository-boundary.md
   - Contribution and support:
@@ -38,7 +39,7 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
-          paths: [tools]
+          paths: [src, tools]
           options:
             allow_inspection: false
             docstring_style: numpy

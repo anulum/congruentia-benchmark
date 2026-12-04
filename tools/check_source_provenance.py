@@ -20,6 +20,8 @@ from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from check_repository_metadata import SCOPE
+
 LICENCE_TAG = "SPDX" + "-License-Identifier"
 COPYRIGHT_TAG = "SPDX" + "-FileCopyrightText"
 PROJECT_PREFIX = "CONGRUENTIA-BENCHMARK — "
@@ -60,6 +62,8 @@ SELECTED_ORIGINALS = {
     "docs/assets/anulum_logo.png": "fe4b3b24226e87045d4aac09284f30ee8a83bd95f9af0509272a063e284067d3",
     "docs/assets/anulum_logo_company.jpg": "d98a731a2b4b3b8880979d2e2f2c5cb722cc45d3f75b988e81c301902c7d1143",
     "docs/assets/fortis_studio_logo.jpg": "844c5d764c8ad0a030e8f7b83c7e878bb4ebec42ea6e40223f65f344769568c0",
+    # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.
+    "src/congruentia_benchmark/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 }
 COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt"})
 COMMENT_NAMES = frozenset(
@@ -107,7 +111,7 @@ class SourceReport:
         """Return only the named local source-provenance gate and located reasons."""
         return {
             "gate": "source_provenance",
-            "scope": "local_scaffold",
+            "scope": SCOPE,
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "reasons": [{"path": x.path, "code": x.code} for x in self.reasons],
         }

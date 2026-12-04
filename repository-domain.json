@@ -1,8 +1,38 @@
 {
-  "capabilities": [],
+  "capabilities": [
+    {
+      "capability_id": "units-and-windows-catalogue",
+      "evidence": {
+        "coverage_scope": "src/congruentia_benchmark",
+        "test_modules": [
+          "tests/test_catalogue.py",
+          "tests/test_strict_json.py"
+        ],
+        "validation_anchor": "units-and-windows-catalogue"
+      },
+      "maturity": "computational_prototype",
+      "module": "congruentia_benchmark.catalogue",
+      "public_entry_points": [
+        "Catalogue",
+        "CatalogueError",
+        "CatalogueRow",
+        "Citation",
+        "DomainSignOff",
+        "SourceReference",
+        "case_kind_slug",
+        "load_catalogue",
+        "main",
+        "parse_catalogue",
+        "verify_citation"
+      ],
+      "schema_ids_qualified": [
+        "congruentia_benchmark.units_and_windows_catalogue.v1"
+      ]
+    }
+  ],
   "claims": [],
   "domain_runtime_dependencies": [],
-  "evidence_maturity": "architecture_only",
+  "evidence_maturity": "computational_prototype",
   "lifecycle": "public_repository",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
@@ -13,7 +43,9 @@
     "congruentia_benchmark.claim_synthesis.v1"
   ],
   "public_remote": "https://github.com/anulum/congruentia-benchmark",
-  "qualified_owned_schema_ids": [],
+  "qualified_owned_schema_ids": [
+    "congruentia_benchmark.units_and_windows_catalogue.v1"
+  ],
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "tooling_python": {
     "actual_version": "3.13.16",

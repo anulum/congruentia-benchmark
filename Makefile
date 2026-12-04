@@ -58,7 +58,7 @@ inventory: .venv/bin/python
 	.venv/bin/python tools/check_repository_inventory.py --root . --mode verify --json
 
 preflight: .venv/bin/python
-	.venv/bin/python tools/preflight.py --root . --profile local-scaffold --json
+	.venv/bin/python tools/preflight.py --root . --json
 
 ci: preflight
 
@@ -71,7 +71,7 @@ dependency-audits: .venv/bin/pip-audit
 
 source-audit: dependencies source-provenance workflows native-tools-check .venv/bin/bandit .venv/bin/zizmor
 	.venv/bin/python tools/preflight_checks.py --root . --check gitleaks --json
-	.venv/bin/bandit -r tools -q
+	.venv/bin/bandit -r src tools -q
 	.tool-cache/native/bin/actionlint -color -shellcheck=
 	.venv/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
 	$(MAKE) dependency-audits

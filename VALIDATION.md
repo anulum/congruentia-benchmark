@@ -29,6 +29,22 @@ The Python repository controls and their dedicated tests are enrolled in:
 
 **Test surface:** each repository control exposes a public entry point tested on both success and refusal paths.
 
+## Units-and-windows catalogue
+
+The first implemented capability is the catalogue verifier, `congruentia_benchmark.catalogue`, with its command `congruentia-catalogue`.
+
+**What its tests establish** (`tests/test_catalogue.py`, `tests/test_strict_json.py`):
+- a catalogue file must be its own RFC 8785 serialisation, so the file digest is the catalogue identity;
+- strict JSON: duplicate keys, binary floats, non-finite numbers, integers outside I-JSON, lone surrogates and excess nesting are refused;
+- every row's id is its domain, case-kind slug and field, and its text matches its digest;
+- domains and rows are unique and in canonical order, and every row's domain is declared;
+- a citation names the catalogue digest and row ids only; a restated row, any other content, an unknown or repeated row and a row of a domain without sign-off are refused;
+- the canonical bytes match independently produced reference vectors.
+
+**Installed artefact.** The preflight builds the wheel offline from the hash-locked environment, installs it in a fresh environment outside the checkout and runs the command from the installed package. It also checks that two builds from separate exports are byte-identical, and that removing or weakening any decision guard of the package makes a test fail.
+
+**Limits.** The tests use a synthetic catalogue of invented statements. The domains' signed catalogue is a separate data package and is not part of this repository. The verifier checks form and integrity, never whether a domain's statement is correct.
+
 ## Local and CI entry points
 
 - **Environment:** the selected interpreter and hash-locked dependencies in [Contributing](CONTRIBUTING.md).

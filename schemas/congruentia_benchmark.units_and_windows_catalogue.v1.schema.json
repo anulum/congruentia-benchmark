@@ -1,0 +1,161 @@
+{
+  "$id": "congruentia_benchmark.units_and_windows_catalogue.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Verbatim domain statements, one row each. Rules beyond this schema, enforced by congruentia_benchmark.catalogue: the file is its own RFC 8785 serialisation; row_id is domain/case-kind slug/field; text_sha256 is the SHA-256 of the UTF-8 text; domains and rows are sorted and unique; every row's domain is declared and every declared domain has rows.",
+  "properties": {
+    "catalogue_id": {
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string"
+    },
+    "domains": {
+      "items": {
+        "additionalProperties": false,
+        "else": {
+          "properties": {
+            "evidence_sha256": {
+              "type": "null"
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "signed_off"
+            }
+          }
+        },
+        "properties": {
+          "domain": {
+            "pattern": "^[a-z][a-z0-9-]{0,63}$",
+            "type": "string"
+          },
+          "evidence_sha256": {
+            "oneOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "signed_off"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "evidence_sha256",
+          "status"
+        ],
+        "then": {
+          "properties": {
+            "evidence_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "edition": {
+      "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+      "type": "string"
+    },
+    "rows": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "case_kind": {
+            "type": "string"
+          },
+          "domain": {
+            "pattern": "^[a-z][a-z0-9-]{0,63}$",
+            "type": "string"
+          },
+          "field": {
+            "enum": [
+              "calibration_unit",
+              "denominators",
+              "invalidating_conditions",
+              "nesting",
+              "nominal_coverage_level",
+              "observables",
+              "rank_rule",
+              "reference_kinds",
+              "rights",
+              "source_authority",
+              "uncertainty",
+              "unit_of_independence",
+              "validity_window"
+            ]
+          },
+          "field_label": {
+            "type": "string"
+          },
+          "row_id": {
+            "type": "string"
+          },
+          "source": {
+            "additionalProperties": false,
+            "properties": {
+              "line": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "line",
+              "sha256"
+            ],
+            "type": "object"
+          },
+          "text": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "text_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_kind",
+          "domain",
+          "field",
+          "field_label",
+          "row_id",
+          "source",
+          "text",
+          "text_sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": "congruentia_benchmark.units_and_windows_catalogue.v1"
+    }
+  },
+  "required": [
+    "catalogue_id",
+    "domains",
+    "edition",
+    "rows",
+    "schema"
+  ],
+  "title": "Units-and-windows catalogue",
+  "type": "object"
+}
