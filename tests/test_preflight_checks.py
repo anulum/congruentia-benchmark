@@ -204,11 +204,9 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
             for x in lines
             if x.startswith("FileChecksum: SHA1: ")
         )
-    ancillary = {name for name in PUBLIC_PATHS if name.endswith(".license")} | {
-        "LICENSE",
-        "LICENSES/AGPL-3.0-or-later.txt",
-        "REUSE.toml",
-    }
+    ancillary = {
+        name for name in PUBLIC_PATHS if name.endswith(".license") or name.startswith("LICENSES/")
+    } | {"LICENSE", "REUSE.toml"}
     # REUSE does not record empty files, such as the PEP 561 marker py.typed.
     ancillary |= {name for name in PUBLIC_PATHS - DIRECTORIES if not (ROOT / name).stat().st_size}
     assert set(records) == PUBLIC_PATHS - DIRECTORIES - ancillary
