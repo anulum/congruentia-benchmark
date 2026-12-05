@@ -74,7 +74,7 @@ SELECTED_ORIGINALS = {
     "docs/assets/brand/SDE_logo_white_2048.png": "817b8435f8749cd8e7e6eeb01b35a49dcdc0f3d2ba613f9d44e49f7037a67aa7",
     "docs/assets/brand/anulum_aaa.svg": "350b0de8ade43bc49fcc36a3970f9fc6bbcc0e4f263f379d660f88e31cb30115",
     "docs/assets/brand/anulum_aaa_transparent.png": "ff8aed2b25fc66a5f8092df7d7580a9e298c82d0f65716b81c852a1eed3a4e5e",
-    "docs/assets/congruentia_benchmark_header.png": "401a0ad5177b25d69897572655d19677f969a62abaa719116305d97a02ceff19",
+    "docs/assets/congruentia_benchmark_header.png": "4b4b56624326c28f7212cbfd0c87c3c1667d24792f34de460580318dc6cf3587",
     "docs/assets/fortis_studio_logo.jpg": "844c5d764c8ad0a030e8f7b83c7e878bb4ebec42ea6e40223f65f344769568c0",
     "docs/assets/protoscience_logo.png": "2d6a47a48250952212f9502d1f74801f3911547650b0091826b9ae24b97b5550",
     # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.

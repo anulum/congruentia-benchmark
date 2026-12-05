@@ -24,14 +24,22 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable, Sequence
-from typing import TextIO
+from collections.abc import Sequence
+from typing import Protocol, TextIO
 
 from congruentia_benchmark import catalogue
 
 __all__ = ["main"]
 
-_GROUPS: dict[str, Callable[..., int]] = {"catalogue": catalogue.main}
+
+class _Group(Protocol):
+    """The entry point of one subcommand group."""
+
+    def __call__(self, argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
+        """Run the group with its own arguments and return its exit code."""
+
+
+_GROUPS: dict[str, _Group] = {"catalogue": catalogue.main}
 
 _USAGE = (
     "usage: congruentia-benchmark GROUP ARGUMENTS\n"
