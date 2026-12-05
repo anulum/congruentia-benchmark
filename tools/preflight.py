@@ -31,9 +31,13 @@ class PreflightReport:
     ----------
     checks : tuple of CheckResult
         Source-ordered actual or not_run outcomes.
+    without_tests : bool
+        Whether the tests check was deferred to the CI test shards. Such a report
+        carries its own scope and never clears the full preflight on its own.
     """
 
     checks: tuple[CheckResult, ...]
+    without_tests: bool = False
 
     @property
     def exit_code(self) -> int:
@@ -44,13 +48,15 @@ class PreflightReport:
         """Return the infrastructure scope with no domain or hosted acceptance."""
         return {
             "gate": "preflight",
-            "scope": SCOPE,
+            "scope": "full_preflight_without_tests" if self.without_tests else SCOPE,
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "checks": [x.as_dict() for x in self.checks],
         }
 
 
-def run_preflight(root: Path, *, only: tuple[str, ...] | None = None) -> PreflightReport:
+def run_preflight(
+    root: Path, *, only: tuple[str, ...] | None = None, without_tests: bool = False
+) -> PreflightReport:
     """Run the actual selected chain, retaining omitted or failed-check successors.
 
     Parameters
@@ -60,6 +66,10 @@ def run_preflight(root: Path, *, only: tuple[str, ...] | None = None) -> Preflig
     only : tuple of str or None
         Optional named checks for focused diagnosis. Other required checks stay
         not_run and the overall preflight cannot pass. None selects all checks.
+    without_tests : bool
+        Defer the tests check to the CI test shards. The report then has the scope
+        full_preflight_without_tests; only the CI combine job, after verifying every
+        shard, states full acceptance.
 
     Returns
     -------
@@ -81,19 +91,23 @@ def run_preflight(root: Path, *, only: tuple[str, ...] | None = None) -> Preflig
     results: list[CheckResult] = []
     stopped = False
     for check in CHECKS:
+        if without_tests and check.name == "tests":
+            results.append(CheckResult(check.name, "deferred", 0, "deferred_to_test_shards"))
+            continue
         if stopped or (only is not None and check.name not in only):
             results.append(CheckResult(check.name, "not_run", 2, "required_check_not_run"))
             continue
         result = run_check(root, check.name)
         results.append(result)
         stopped = result.exit_code != 0
-    return PreflightReport(tuple(results))
+    return PreflightReport(tuple(results), without_tests)
 
 
 class _Arguments(argparse.Namespace):
     root: str
     profile: str
     only: list[str] | None
+    without_tests: bool
     json: bool
 
 
@@ -117,6 +131,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
     parser.add_argument("--root", default=".")
     parser.add_argument("--profile", choices=tuple(PROFILES.values()), default=PROFILES[SCOPE])
     parser.add_argument("--only", action="append")
+    parser.add_argument("--without-tests", action="store_true")
     parser.add_argument("--json", action="store_true")
     try:
         args, unknown = parser.parse_known_args(argv, namespace=_Arguments())
@@ -133,7 +148,9 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
             )
             if args.profile != PROFILES[SCOPE]
             else run_preflight(
-                Path(args.root), only=None if args.only is None else tuple(args.only)
+                Path(args.root),
+                only=None if args.only is None else tuple(args.only),
+                without_tests=args.without_tests,
             )
         )
     document = report.as_dict()
