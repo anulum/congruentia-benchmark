@@ -12,7 +12,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "congruentia-benchmark"
-version = "0.1.0"
+version = "0.1.1"
 description = "Benchmark cases, verification reports and the units-and-windows catalogue they cite."
 readme = "docs/package.md"
 requires-python = ">=3.13.16,<3.14"

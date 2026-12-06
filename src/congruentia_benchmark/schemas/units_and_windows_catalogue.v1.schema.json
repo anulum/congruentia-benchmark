@@ -74,6 +74,7 @@
         "additionalProperties": false,
         "properties": {
           "case_kind": {
+            "pattern": "[A-Za-z0-9]",
             "type": "string"
           },
           "domain": {
@@ -98,9 +99,12 @@
             ]
           },
           "field_label": {
+            "minLength": 1,
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u001c\\u001d\\u001e\\u001f\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
             "type": "string"
           },
           "row_id": {
+            "pattern": "^[a-z][a-z0-9-]{0,63}/[a-z0-9]+(?:-[a-z0-9]+)*/(?:calibration_unit|denominators|invalidating_conditions|nesting|nominal_coverage_level|observables|rank_rule|reference_kinds|rights|source_authority|uncertainty|unit_of_independence|validity_window)$",
             "type": "string"
           },
           "source": {
@@ -124,6 +128,7 @@
           },
           "text": {
             "minLength": 1,
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u001c\\u001d\\u001e\\u001f\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
             "type": "string"
           },
           "text_sha256": {

@@ -28,7 +28,11 @@ import pytest
 
 import wheel_boundary
 from check_repository_metadata import CAPABILITIES
+from repro_build import export_index
 from wheel_boundary import (
+    PYTHON,
+    SOURCE_DATE_EPOCH,
+    UV,
     BoundaryIssue,
     Project,
     build_wheel,
@@ -37,6 +41,7 @@ from wheel_boundary import (
     main,
     outside_temporary,
     read_project,
+    unpack_source_archive,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -438,7 +443,7 @@ def test_unwritable_output_and_process_arguments(
             raise OSError("closed")
 
     assert main(["--unknown"], output=Broken()) == 4
-    monkeypatch.setattr(wheel_boundary, "check_boundary", lambda root: ((), {}))
+    monkeypatch.setattr(wheel_boundary, "check_boundary", lambda root, dist=None: ((), {}))
     monkeypatch.setattr("sys.argv", ["wheel_boundary.py", "--json"])
     assert main() == 0
     assert json.loads(capsys.readouterr().out)["status"] == "pass"
@@ -467,3 +472,142 @@ def test_command_runs_as_a_real_process() -> None:
     )
     assert result.returncode == 4, result.stderr
     assert json.loads(result.stdout)["status"] == "invalid"
+
+
+@pytest.fixture(scope="module")
+def release_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Build the actual source archive and wheel once, offline, the way ``make dist`` does."""
+    work = tmp_path_factory.mktemp("release")
+    assert export_index(ROOT, work / "source") is None
+    environment = {
+        **wheel_boundary._environment(work / "uv-cache"),
+        "SOURCE_DATE_EPOCH": str(SOURCE_DATE_EPOCH),
+    }
+    subprocess.run(
+        [
+            str(ROOT / UV),
+            "build",
+            "--sdist",
+            "--wheel",
+            "--offline",
+            "--no-config",
+            "--no-build-isolation",
+            "--no-create-gitignore",
+            "--python",
+            str(ROOT / PYTHON),
+            "--out-dir",
+            str(work / "dist"),
+            str(work / "source"),
+        ],
+        cwd=work,
+        env=environment,
+        capture_output=True,
+        check=True,
+        timeout=600,
+    )
+    return work / "dist"
+
+
+def test_the_release_artefacts_install_and_work(release_dist: Path) -> None:
+    """Install and exercise the release wheel and a wheel rebuilt from the unpacked source archive."""
+    code, report = _report(["--root", str(ROOT), "--dist", str(release_dist), "--json"])
+    assert code == 0, report
+    assert report["reasons"] == []
+    assert report["release_wheel"].endswith("-py3-none-any.whl")
+    assert report["source_archive"].endswith(".tar.gz")
+    assert report["source_archive_wheel"] == report["release_wheel"]
+    assert report["cases"] == len(json.loads((ROOT / wheel_boundary.CASES).read_text())["cases"])
+
+
+def test_the_release_directory_must_hold_one_wheel_and_one_archive(tmp_path: Path) -> None:
+    """Refuse a missing, linked or unreadable directory and any other population."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "x.whl").write_bytes(b"w")
+
+    def code(directory: Path) -> tuple[str, int]:
+        issues, _ = check_boundary(ROOT, directory)
+        return issues[-1].code, issues[-1].exit_code
+
+    assert code(dist) == ("distribution_files_not_selected", 2)
+    (dist / "x.tar.gz").write_bytes(b"s")
+    (dist / "y.tar.gz").write_bytes(b"s")
+    assert code(dist) == ("distribution_files_not_selected", 2)
+    (dist / "y.tar.gz").unlink()
+    (dist / "x.whl").unlink()
+    (dist / "x.whl").symlink_to(dist / "x.tar.gz")
+    assert code(dist) == ("distribution_entry_not_file", 2)
+    linked = tmp_path / "linked"
+    linked.symlink_to(dist)
+    assert code(linked) == ("distribution_unavailable", 3)
+    assert code(tmp_path / "absent") == ("distribution_unavailable", 3)
+    dist.chmod(0)
+    try:
+        assert code(dist) == ("distribution_unavailable", 3)
+    finally:
+        dist.chmod(0o755)
+
+
+def _archive(path: Path, members: dict[str, bytes]) -> Path:
+    import tarfile
+
+    with tarfile.open(path, "w:gz") as archive:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_the_source_archive_is_unpacked_safely(tmp_path: Path) -> None:
+    """Refuse a corrupt archive, a member leaving the target and any layout but one project directory."""
+    corrupt = tmp_path / "corrupt.tar.gz"
+    corrupt.write_bytes(b"not a gzip stream")
+    escape = _archive(tmp_path / "escape.tar.gz", {"../evil.txt": b"x"})
+    two = _archive(tmp_path / "two.tar.gz", {"a/x.txt": b"x", "b/y.txt": b"y"})
+    flat = _archive(tmp_path / "flat.tar.gz", {"x.txt": b"x"})
+    good = _archive(tmp_path / "good.tar.gz", {"project/x.txt": b"x"})
+    for index, (archive, expected) in enumerate(
+        [
+            (corrupt, "source_archive_unreadable"),
+            (escape, "source_archive_unreadable"),
+            (two, "source_archive_layout"),
+            (flat, "source_archive_layout"),
+        ]
+    ):
+        target = tmp_path / f"target-{index}"
+        target.mkdir()
+        result = unpack_source_archive(archive, target)
+        assert isinstance(result, BoundaryIssue) and result.code == expected
+    (tmp_path / "target-good").mkdir()
+    assert unpack_source_archive(good, tmp_path / "target-good") == tmp_path / "target-good/project"
+
+
+def test_a_bad_or_unbuildable_source_archive_is_refused(tmp_path: Path, release_dist: Path) -> None:
+    """Report a source archive that cannot be unpacked or built, beside a valid wheel."""
+    wheel = next(release_dist.glob("*.whl"))
+    for name, members, expected in (
+        ("layout", {"a/x.txt": b"x", "b/y.txt": b"y"}, "source_archive_layout"),
+        ("unbuildable", {"project/pyproject.toml": b"not = [toml"}, "wheel_build_failed"),
+    ):
+        dist = tmp_path / name
+        dist.mkdir()
+        shutil.copyfile(wheel, dist / wheel.name)
+        _archive(dist / "project-0.0.0.tar.gz", members)
+        issues, _ = check_boundary(ROOT, dist)
+        assert issues[-1].code == expected
+
+
+def test_a_relative_release_directory_yields_absolute_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Resolve a relative release directory, because the installs run outside the checkout."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "x.whl").write_bytes(b"w")
+    (dist / "x.tar.gz").write_bytes(b"s")
+    monkeypatch.chdir(tmp_path)
+    selected = wheel_boundary._release_files(Path("dist"))
+    assert not isinstance(selected, BoundaryIssue)
+    assert all(path.is_absolute() for path in selected)
+    assert selected == (dist / "x.whl", dist / "x.tar.gz")

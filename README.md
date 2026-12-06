@@ -84,7 +84,7 @@ Metadata declares computational-prototype maturity with one implemented capabili
 
 ## Install
 
-The catalogue verifier is published on PyPI as release 0.1.0 ([release notes](https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0)). It needs Python 3.13.16 or a later 3.13 release:
+The catalogue verifier is published on PyPI ([release notes](https://github.com/anulum/congruentia-benchmark/releases)). It needs Python 3.13.16 or a later 3.13 release:
 
 ```bash
 pip install congruentia-benchmark

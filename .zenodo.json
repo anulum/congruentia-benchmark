@@ -6,7 +6,7 @@
       "orcid": "0009-0009-3560-0851"
     }
   ],
-  "description": "Repository validation tooling and the units-and-windows catalogue verifier, the first implemented capability of a planned cross-domain scientific benchmark and report format. Version 0.1.0 releases that verifier, its command and its schema congruentia_benchmark.units_and_windows_catalogue.v1; cases, reports, paired conformance fixtures and the claim-synthesis reducer remain planned.",
+  "description": "Repository validation tooling and the units-and-windows catalogue verifier, the first implemented capability of a planned cross-domain scientific benchmark and report format. Version 0.1.1 releases that verifier, its command and its schema congruentia_benchmark.units_and_windows_catalogue.v1; cases, reports, paired conformance fixtures and the claim-synthesis reducer remain planned.",
   "keywords": [
     "scientific benchmarking",
     "model validity",
@@ -16,5 +16,5 @@
   "license": "AGPL-3.0-or-later",
   "title": "Congruentia Benchmark",
   "upload_type": "software",
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

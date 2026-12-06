@@ -667,6 +667,8 @@ def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> N
         ("## [Unreleased]\n## [0.1.0]\n", "0.1.0", "release_or_deployment", False),
         ("## [Unreleased]\n## [v0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
         ("## [Unreleased]\n## [0.1.0] - 2026-12-05\n", "", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-02-30\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-99-99\n", "0.1.0", "release_or_deployment", False),
     ],
 )
 def test_changelog_release_sections_follow_the_lifecycle(

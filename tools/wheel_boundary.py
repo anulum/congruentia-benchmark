@@ -7,7 +7,10 @@
 # CONGRUENTIA-BENCHMARK — installed-artefact boundary
 """Build the wheel offline, install it outside the checkout and exercise what users install.
 
-The build uses the hash-locked backend already installed in ``.venv``, so nothing is
+With ``--dist DIR`` the boundary checks the release artefacts instead: exactly one wheel and
+one source archive. The wheel is installed and exercised as it is, and a second wheel is built
+from the unpacked source archive and exercised the same way, so both published files are
+proven to install and work. The build uses the hash-locked backend already installed in ``.venv``, so nothing is
 fetched. The wheel goes into a fresh environment in a temporary directory outside the
 checkout, with no dependencies and no index. Every check then runs in an isolated child
 interpreter whose working directory is outside the checkout and whose environment has no
@@ -25,6 +28,7 @@ import json
 import os
 import re
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
@@ -424,18 +428,108 @@ def _lock_names(root: Path) -> frozenset[str]:
     return frozenset(names)
 
 
-def check_boundary(root: Path) -> tuple[tuple[BoundaryIssue, ...], dict[str, object]]:
+def _release_files(dist: Path) -> tuple[Path, Path] | BoundaryIssue:
+    """Select exactly one wheel and one source archive from a release directory, as absolute paths.
+
+    The installs run in a working directory outside the checkout, so a relative release
+    directory (as ``make dist`` passes it) must be made absolute before anything uses it.
+    """
+    dist = dist.absolute()
+    try:
+        if dist.is_symlink() or not dist.is_dir():
+            return BoundaryIssue("dist", "distribution_unavailable", 3)
+        entries = sorted(dist.iterdir())
+    except OSError:
+        return BoundaryIssue("dist", "distribution_unavailable", 3)
+    wheels = [path for path in entries if path.name.endswith(".whl")]
+    archives = [path for path in entries if path.name.endswith(".tar.gz")]
+    if len(entries) != 2 or len(wheels) != 1 or len(archives) != 1:
+        return BoundaryIssue("dist", "distribution_files_not_selected")
+    if any(path.is_symlink() or not path.is_file() for path in entries):
+        return BoundaryIssue("dist", "distribution_entry_not_file")
+    return wheels[0], archives[0]
+
+
+def unpack_source_archive(archive: Path, target: Path) -> Path | BoundaryIssue:
+    """Unpack a source archive safely and return its single top-level directory.
+
+    Parameters
+    ----------
+    archive : pathlib.Path
+        The ``.tar.gz`` source archive.
+    target : pathlib.Path
+        A new directory for the unpacked files.
+
+    Returns
+    -------
+    pathlib.Path or BoundaryIssue
+        The project directory inside the archive, or a refusal. Members that would leave the
+        target, links that point outside it and special files are refused by the ``data`` filter.
+    """
+    try:
+        with tarfile.open(archive, "r:gz") as source:
+            source.extractall(target, filter="data")
+    except (OSError, tarfile.TarError):
+        return BoundaryIssue("sdist", "source_archive_unreadable")
+    tops = sorted(target.iterdir())
+    if len(tops) != 1 or not tops[0].is_dir():
+        return BoundaryIssue("sdist", "source_archive_layout")
+    return tops[0]
+
+
+def _exercise(
+    root: Path,
+    wheel: Path,
+    work: Path,
+    cache: Path,
+    project: Project,
+    cases: object,
+) -> list[BoundaryIssue]:
+    """Inspect one wheel, install it outside the checkout and run every boundary case."""
+    work.mkdir()
+    issues = list(inspect_wheel(wheel, project, _package_files(root, project)))
+    python = _install(root, wheel, work / "environment", cache)
+    if isinstance(python, BoundaryIssue):
+        return [*issues, python]
+    (work / "cases").mkdir()
+    spec = {
+        "import_name": project.import_name,
+        "distribution": project.distribution,
+        "modules": [str(entry["module"]) for entry in CAPABILITIES],
+    }
+    probe = _child([str(python), "-I", "-c", _PROBE, json.dumps(spec)], work / "cases", cache)
+    if isinstance(probe, BoundaryIssue):
+        issues.append(probe)
+    else:
+        issues.extend(_population_issues(probe[1] if probe[0] == 0 else None, project))
+    if not isinstance(cases, list) or not cases:
+        issues.append(BoundaryIssue(CASES, "no_boundary_cases"))
+        return issues
+    for case in cases:
+        if isinstance(case, dict):
+            issues.extend(_case_issues(case, work / "environment", work / "cases", cache, project))
+        else:
+            issues.append(BoundaryIssue(CASES, "case_invalid", 4))
+    return issues
+
+
+def check_boundary(
+    root: Path, dist: Path | None = None
+) -> tuple[tuple[BoundaryIssue, ...], dict[str, object]]:
     """Run the whole installed-artefact boundary.
 
     Parameters
     ----------
     root : pathlib.Path
         The caller-selected checkout.
+    dist : pathlib.Path or None
+        A release directory with exactly one wheel and one source archive. Without it the
+        boundary builds its own wheel from the checkout.
 
     Returns
     -------
     tuple
-        Every diagnosis, and facts about the wheel that was checked.
+        Every diagnosis, and facts about the wheels that were checked.
     """
     admitted = admit_root(root)
     if isinstance(admitted, InventoryIssue):
@@ -459,44 +553,40 @@ def check_boundary(root: Path) -> tuple[tuple[BoundaryIssue, ...], dict[str, obj
         work = Path(temporary)
         cache = work / "uv-cache"
         (work / "dist").mkdir()
-        wheel = build_wheel(root, root, work / "dist", cache)
-        if isinstance(wheel, BoundaryIssue):
-            return (*issues, wheel), {}
-        facts: dict[str, object] = {
-            "wheel": wheel.name,
-            "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
-        }
-        issues.extend(inspect_wheel(wheel, project, _package_files(root, project)))
-        python = _install(root, wheel, work / "environment", cache)
-        if isinstance(python, BoundaryIssue):
-            return (*issues, python), facts
-        (work / "cases").mkdir()
-        spec = {
-            "import_name": project.import_name,
-            "distribution": project.distribution,
-            "modules": [str(entry["module"]) for entry in CAPABILITIES],
-        }
-        probe = _child([str(python), "-I", "-c", _PROBE, json.dumps(spec)], work / "cases", cache)
-        if isinstance(probe, BoundaryIssue):
-            issues.append(probe)
+        facts: dict[str, object] = {}
+        wheels: list[tuple[str, Path]] = []
+        if dist is None:
+            built = build_wheel(root, root, work / "dist", cache)
+            if isinstance(built, BoundaryIssue):
+                return (*issues, built), {}
+            wheels.append(("wheel", built))
         else:
-            issues.extend(_population_issues(probe[1] if probe[0] == 0 else None, project))
-        if not isinstance(cases, list) or not cases:
-            issues.append(BoundaryIssue(CASES, "no_boundary_cases"))
-        else:
-            for case in cases:
-                if isinstance(case, dict):
-                    issues.extend(
-                        _case_issues(case, work / "environment", work / "cases", cache, project)
-                    )
-                else:
-                    issues.append(BoundaryIssue(CASES, "case_invalid", 4))
+            selected = _release_files(dist)
+            if isinstance(selected, BoundaryIssue):
+                return (*issues, selected), {}
+            release_wheel, archive = selected
+            wheels.append(("release_wheel", release_wheel))
+            (work / "unpacked").mkdir()
+            source = unpack_source_archive(archive, work / "unpacked")
+            if isinstance(source, BoundaryIssue):
+                return (*issues, source), {}
+            from_archive = build_wheel(root, source, work / "dist", cache)
+            if isinstance(from_archive, BoundaryIssue):
+                return (*issues, from_archive), {}
+            wheels.append(("source_archive_wheel", from_archive))
+            facts["source_archive"] = archive.name
+        for label, wheel in wheels:
+            facts[label] = wheel.name
+            facts[label + "_sha256"] = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            issues.extend(_exercise(root, wheel, work / label, cache, project, cases))
+        if isinstance(cases, list) and cases:
             facts["cases"] = len(cases)
     return tuple(issues), facts
 
 
 class _Arguments(argparse.Namespace):
     root: str
+    dist: str | None
     json: bool
 
 
@@ -518,6 +608,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("--root", default=".")
+    parser.add_argument("--dist", default=None)
     parser.add_argument("--json", action="store_true")
     try:
         args, unknown = parser.parse_known_args(argv, namespace=_Arguments())
@@ -528,7 +619,9 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
         if unknown:
             issues, facts = (BoundaryIssue("invocation", "unknown_arguments", 4),), {}
         else:
-            issues, facts = check_boundary(Path(args.root))
+            issues, facts = check_boundary(
+                Path(args.root), None if args.dist is None else Path(args.dist)
+            )
     exit_code = max((issue.exit_code for issue in issues), default=0)
     document = {
         "gate": GATE,

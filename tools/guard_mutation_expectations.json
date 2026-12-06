@@ -63,12 +63,12 @@
           "kind": "raise"
         },
         {
-          "count": 1,
+          "count": 2,
           "function": "_restates",
           "kind": "return"
         },
         {
-          "count": 5,
+          "count": 6,
           "function": "_row",
           "kind": "raise"
         },

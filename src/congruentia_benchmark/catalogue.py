@@ -21,6 +21,7 @@ catalogue digest are one identity.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -80,6 +81,14 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 _EDITION = re.compile(r"(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})")
 _SLUG_SEPARATOR = re.compile(r"[^a-z0-9]+")
+# The characters that count as blank in a row's text and field label: the union of what Python's
+# ``str.isspace`` and ECMAScript's ``\s`` treat as white space. The JSON Schema uses the same class,
+# so the verifier and the schema agree on which text is blank.
+BLANK_CHARACTERS = (
+    "\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005"
+    "\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
+_NOT_BLANK = re.compile("[^" + re.escape(BLANK_CHARACTERS) + "]")
 
 type RefusalCode = (
     StrictJsonCode
@@ -213,10 +222,10 @@ def case_kind_slug(case_kind: str) -> str:
     Returns
     -------
     str
-        Lowercase ASCII letters and digits joined by single hyphens, stripped and
-        then cut to ``MAX_SLUG_LENGTH`` characters.
+        Lowercase ASCII letters and digits joined by single hyphens, stripped, cut
+        to ``MAX_SLUG_LENGTH`` characters and stripped again, so it never ends in a hyphen.
     """
-    return _SLUG_SEPARATOR.sub("-", case_kind.lower()).strip("-")[:MAX_SLUG_LENGTH]
+    return _SLUG_SEPARATOR.sub("-", case_kind.lower()).strip("-")[:MAX_SLUG_LENGTH].rstrip("-")
 
 
 def _closed(value: JsonValue, required: frozenset[str], where: str) -> dict[str, JsonValue]:
@@ -295,8 +304,11 @@ def _row(value: JsonValue, where: str) -> CatalogueRow:
     if row_id != f"{domain}/{slug}/{field}":
         raise CatalogueError("row_id_mismatch", f"{where}.row_id is not domain/case-kind/field")
     text = _text(entry["text"], f"{where}.text")
-    if not text.strip():
+    if not _NOT_BLANK.search(text):
         raise CatalogueError("empty_text", f"{where}.text is empty")
+    field_label = _text(entry["field_label"], f"{where}.field_label")
+    if not _NOT_BLANK.search(field_label):
+        raise CatalogueError("empty_text", f"{where}.field_label is empty")
     text_sha256 = _matching(entry["text_sha256"], _HEX64, f"{where}.text_sha256")
     if hashlib.sha256(text.encode("utf-8")).hexdigest() != text_sha256:
         raise CatalogueError("row_text_digest_mismatch", f"{where}.text differs from its digest")
@@ -305,7 +317,7 @@ def _row(value: JsonValue, where: str) -> CatalogueRow:
         domain=domain,
         case_kind=case_kind,
         field=field,
-        field_label=_text(entry["field_label"], f"{where}.field_label"),
+        field_label=field_label,
         text=text,
         text_sha256=text_sha256,
         source=_source(entry["source"], f"{where}.source"),
@@ -394,9 +406,12 @@ def _read_regular(path: Path, max_bytes: int) -> bytes:
 
     The caller's parser refuses content longer than ``max_bytes``.
     """
-    if stat.S_ISLNK(path.lstat().st_mode):
-        raise CatalogueError("not_regular_file", "the input path is a symbolic link")
-    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise CatalogueError("not_regular_file", "the input path is a symbolic link") from error
+        raise
     handle: BinaryIO | None = None
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
@@ -433,17 +448,43 @@ def load_catalogue(path: Path) -> Catalogue:
     return parse_catalogue(_read_regular(path, MAX_CATALOGUE_BYTES))
 
 
+_CITATION_FIELDS = frozenset({"catalogue_sha256", "row_ids"})
+
+
 def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
-    texts = {row.text for row in catalogue.rows}
-    stack: list[JsonValue] = [value]
-    while stack:
-        item = stack.pop()
+    """Report whether a citation carries a row's text.
+
+    The two citation fields are compared exactly, because a digest or a row id is never a
+    restatement. Everything else (keys and values at any depth) restates a row when a string
+    contains a row's text.
+    """
+    texts = [row.text for row in catalogue.rows]
+    exact: list[JsonValue] = []
+    stack: list[JsonValue] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in _CITATION_FIELDS:
+                exact.append(item)
+            else:
+                stack.extend((key, item))
+    else:
+        stack.append(value)
+    while exact:
+        item = exact.pop()
         if isinstance(item, str) and item in texts:
             return True
         if isinstance(item, list):
+            exact.extend(item)
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if any(text in item for text in texts):
+                return True
+        elif isinstance(item, list):
             stack.extend(item)
         elif isinstance(item, dict):
-            stack.extend(item.values())
+            for key, nested in item.items():
+                stack.extend((key, nested))
     return False
 
 
@@ -505,8 +546,18 @@ _USAGE = (
 )
 
 
-def _report(output: TextIO, payload: dict[str, JsonValue]) -> None:
-    output.write(json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n")
+def _emit(output: TextIO, text: str, code: int) -> int:
+    """Write and flush one report; a destination that fails turns the exit code into 3 or higher."""
+    try:
+        output.write(text)
+        output.flush()
+    except (OSError, ValueError):
+        return max(3, code)
+    return code
+
+
+def _report(output: TextIO, payload: dict[str, JsonValue], code: int) -> int:
+    return _emit(output, json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n", code)
 
 
 def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
@@ -529,18 +580,16 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments in (["--help"], ["-h"]):
-        stream.write(_USAGE)
-        return 0
+        return _emit(stream, _USAGE, 0)
     if not (
         (len(arguments) == 2 and arguments[0] == "verify")
         or (len(arguments) == 3 and arguments[0] == "cite")
     ):
-        _report(stream, {"status": "invalid_invocation", "code": "invalid_arguments"})
-        return 4
+        return _report(stream, {"status": "invalid_invocation", "code": "invalid_arguments"}, 4)
     try:
         catalogue = load_catalogue(Path(arguments[1]))
         if arguments[0] == "verify":
-            _report(
+            return _report(
                 stream,
                 {
                     "catalogue_id": catalogue.catalogue_id,
@@ -550,24 +599,22 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
                     "rows": len(catalogue.rows),
                     "status": "verified",
                 },
+                0,
             )
-            return 0
         citation = verify_citation(
             catalogue,
             _strict(_read_regular(Path(arguments[2]), MAX_CITATION_BYTES), MAX_CITATION_BYTES),
         )
     except CatalogueError as error:
-        _report(stream, {"status": "refused", "code": error.code, "detail": error.detail})
-        return 2
+        return _report(stream, {"status": "refused", "code": error.code, "detail": error.detail}, 2)
     except OSError:
-        _report(stream, {"status": "unavailable", "code": "input_unavailable"})
-        return 3
-    _report(
+        return _report(stream, {"status": "unavailable", "code": "input_unavailable"}, 3)
+    return _report(
         stream,
         {
             "catalogue_sha256": citation.catalogue_sha256,
             "row_ids": [row.row_id for row in citation.rows],
             "status": "verified",
         },
+        0,
     )
-    return 0

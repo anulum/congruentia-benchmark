@@ -14,13 +14,13 @@ The Python package is published from this repository to PyPI. A release is admit
 
 ## One version everywhere
 
-`pyproject.toml`, `src/congruentia_benchmark/__init__.py`, the newest released section of `CHANGELOG.md`, `CITATION.cff` and `.zenodo.json` declare the same version, and the tag is `v` followed by it. `tools/release_check.py version` refuses a mismatch and names the surface.
+`pyproject.toml`, `src/congruentia_benchmark/__init__.py`, the newest released section of `CHANGELOG.md`, `CITATION.cff` and `.zenodo.json` declare the same version, and the tag is `v` followed by it. `tools/release_check.py version` refuses a mismatch and names the surface, and the preflight runs it on every change. The lifecycle is read from `repository-domain.json`, and every changelog release date must be a real calendar date.
 
 ## Steps
 
 1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. The hosted CI must be green on that commit.
 2. The owner creates the annotated tag `vX.Y.Z` on that commit and publishes the GitHub Release in the GitHub interface. Publishing starts the `Package publication` workflow (`release: published`).
-3. The build job requires the run's ref to be the tag, the tag to name the checked-out commit and that commit to be on `main`. It then runs `make dist`.
+3. The build job requires the run's ref to be an annotated tag that names the checked-out commit, the tracked files to be unchanged from that commit and that commit to be on `main`. It then runs `make dist`.
 4. The publish job waits for the owner's approval of the `pypi` environment, which admits only tags `v*`. It verifies the downloaded files against the manifest and uploads exactly those files with PyPI trusted publishing. The upload also sends PEP 740 attestations.
 5. Afterwards, compare the file digests PyPI reports with the build job's `SHA256SUMS`, and record the release.
 
@@ -28,7 +28,7 @@ The Python package is published from this repository to PyPI. A release is admit
 
 ## Reproducible artefacts
 
-`make dist` exports the Git index twice, at paths of different lengths. From each export it builds the source archive and the wheel with the locked offline toolchain and `SOURCE_DATE_EPOCH`. Both builds must be byte-identical, and `SHA256SUMS` records the result.
+`make dist` refuses to start when `.tool-cache/release` already exists, so no earlier build can mix into a release; remove that directory yourself before building again locally. It exports the Git index twice, at paths of different lengths, and moves every file time of the second export. From each export it builds the source archive and the wheel with the locked offline toolchain and `SOURCE_DATE_EPOCH`. Both builds must be byte-identical, and `SHA256SUMS` records the result. Finally `tools/wheel_boundary.py --dist` installs the built wheel, and a wheel rebuilt from the unpacked source archive, each outside the checkout, and runs every boundary case on both; its report is `.tool-cache/release/boundary.json`.
 
 `SOURCE_DATE_EPOCH` is set in one place, `tools/wheel_boundary.py`. `make dist` reads it through `tools/release_check.py source-date-epoch`, and the reproducible-build check imports it.
 

@@ -7,10 +7,12 @@
 # CONGRUENTIA-BENCHMARK — release gates
 """Check that one release version is declared everywhere and that its artefacts are exactly the built ones.
 
-A release is admitted only in the ``release_or_deployment`` lifecycle. Its version must be equal in
-``pyproject.toml``, the package ``__version__``, the newest released ``CHANGELOG.md`` section,
-``CITATION.cff`` and ``.zenodo.json``, and in the tag when one is given. The tagged commit must be the
-checked-out commit and an ancestor of ``origin/main``. The distribution is exactly one source archive
+A release is admitted only when ``repository-domain.json`` declares the ``release_or_deployment``
+lifecycle. Its version must be equal in ``pyproject.toml``, the package ``__version__``, the first
+released ``CHANGELOG.md`` section (dated with a real calendar date), ``CITATION.cff`` and
+``.zenodo.json``, and in the tag when one is given. The tag must be annotated and name the
+checked-out commit, the tracked files must be unchanged from that commit, and the commit must be an
+ancestor of ``origin/main``. Inputs are read only as regular files inside an admitted root. The distribution is exactly one source archive
 and one wheel named for the version; the manifest records their SHA-256, and a downloaded copy must
 equal it file for file. Two independent builds must be byte-identical.
 """
@@ -18,24 +20,31 @@ equal it file for file. Two independent builds must be byte-identical.
 from __future__ import annotations
 
 import argparse
+import datetime
+import errno
 import hashlib
 import json
+import os
 import re
+import stat
 import sys
 import tomllib
 from pathlib import Path
-from typing import TextIO
+from typing import NoReturn, TextIO
 
-from check_repository_metadata import LIFECYCLE
 from command_runner import ChildUnavailableError, run_child
+from repository_policy import admit_root
+from repro_build import MTIME_SHIFT_SECONDS, shift_mtimes
 from wheel_boundary import SOURCE_DATE_EPOCH
 
 PACKAGE = "congruentia_benchmark"
 RELEASE_LIFECYCLE = "release_or_deployment"
 MAX_INPUT_BYTES = 1_048_576
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
-RELEASED_HEADING = re.compile(r"(?m)^## \[([^\]]+)\] - ([0-9]{4}-[0-9]{2}-[0-9]{2})$")
+HEADING = re.compile(r"(?m)^## \[([^\]]*)\](.*)$")
+RELEASE_DATE = re.compile(r" - ([0-9]{4}-[0-9]{2}-[0-9]{2})")
 GIT = "/usr/bin/git"
+READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 
 class ReleaseRefusal(Exception):
@@ -58,21 +67,94 @@ class ReleaseRefusal(Exception):
         self.exit_code = exit_code
 
 
-def _text(root: Path, name: str) -> str:
-    path = root / name
+def _admitted(root: Path) -> Path:
+    admitted = admit_root(root)
+    if not isinstance(admitted, Path):
+        raise ReleaseRefusal(admitted.path, admitted.code, admitted.exit_code)
+    return admitted
+
+
+def _read_bytes(path: Path, name: str, unavailable: str = "input_unavailable") -> bytes:
     try:
-        if path.is_symlink():
-            raise ReleaseRefusal(name, "input_link_refused")
-        with path.open("rb") as stream:
-            data = stream.read(MAX_INPUT_BYTES + 1)
+        descriptor = os.open(path, READ_FLAGS)
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise ReleaseRefusal(name, "input_not_regular")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                data = stream.read(MAX_INPUT_BYTES + 1)
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
     except OSError as error:
-        raise ReleaseRefusal(name, "input_unavailable", 3) from error
+        if error.errno == errno.ELOOP:
+            raise ReleaseRefusal(name, "input_link_refused") from error
+        raise ReleaseRefusal(name, unavailable, 3) from error
     if len(data) > MAX_INPUT_BYTES:
         raise ReleaseRefusal(name, "input_limit_exceeded")
+    return data
+
+
+def _text(root: Path, name: str) -> str:
     try:
-        return data.decode("utf-8")
+        return _read_bytes(root / name, name).decode("utf-8")
     except UnicodeDecodeError as error:
         raise ReleaseRefusal(name, "input_not_utf8") from error
+
+
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate member")
+        result[key] = value
+    return result
+
+
+def _reject_constant(_value: str) -> NoReturn:
+    raise ValueError("nonfinite JSON constant")
+
+
+def declared_lifecycle(root: Path) -> str:
+    """Read the lifecycle ``repository-domain.json`` declares.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Admitted repository checkout.
+
+    Returns
+    -------
+    str
+        The declared lifecycle.
+    """
+    name = "repository-domain.json"
+    try:
+        document = json.loads(
+            _text(root, name), object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
+    except (ValueError, RecursionError) as error:
+        raise ReleaseRefusal(name, "descriptor_not_json") from error
+    lifecycle = document.get("lifecycle") if isinstance(document, dict) else None
+    if not isinstance(lifecycle, str):
+        raise ReleaseRefusal(name, "lifecycle_missing")
+    return lifecycle
+
+
+def _changelog_version(text: str) -> str | None:
+    headings = HEADING.findall(text)
+    released = headings[1:] if headings and headings[0][0] == "Unreleased" else headings
+    if not released:
+        return None
+    name, rest = released[0]
+    dated = RELEASE_DATE.fullmatch(rest)
+    if dated is None:
+        return None
+    try:
+        datetime.date.fromisoformat(dated.group(1))
+    except ValueError:
+        return None
+    return str(name)
 
 
 def declared_versions(root: Path) -> dict[str, str | None]:
@@ -93,7 +175,7 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     except tomllib.TOMLDecodeError as error:
         raise ReleaseRefusal("pyproject.toml", "pyproject_not_toml") from error
     init = re.findall(r'(?m)^__version__ = "([^"]+)"$', _text(root, f"src/{PACKAGE}/__init__.py"))
-    released = RELEASED_HEADING.findall(_text(root, "CHANGELOG.md"))
+    changelog = _changelog_version(_text(root, "CHANGELOG.md"))
     citation = re.findall(r"(?m)^version: (\S+)$", _text(root, "CITATION.cff"))
     try:
         zenodo = json.loads(_text(root, ".zenodo.json"))
@@ -103,30 +185,30 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     return {
         "pyproject.toml": version if isinstance(version, str) else None,
         f"src/{PACKAGE}/__init__.py": init[0] if len(init) == 1 else None,
-        "CHANGELOG.md": released[0][0] if released else None,
+        "CHANGELOG.md": changelog,
         "CITATION.cff": citation[0] if len(citation) == 1 else None,
         ".zenodo.json": zenodo.get("version") if isinstance(zenodo, dict) else None,
     }
 
 
-def check_version(root: Path, tag: str | None = None, lifecycle: str = LIFECYCLE) -> str:
+def check_version(root: Path, tag: str | None = None) -> str:
     """Require one release version on every surface, and in the tag when given.
 
     Parameters
     ----------
     root : pathlib.Path
-        Repository checkout.
+        Repository checkout; only a ``release_or_deployment`` lifecycle in its
+        ``repository-domain.json`` admits a release.
     tag : str or None
         The release tag, ``v`` followed by the version.
-    lifecycle : str
-        The repository's declared lifecycle; only ``release_or_deployment`` admits a release.
 
     Returns
     -------
     str
         The agreed version.
     """
-    if lifecycle != RELEASE_LIFECYCLE:
+    root = _admitted(root)
+    if declared_lifecycle(root) != RELEASE_LIFECYCLE:
         raise ReleaseRefusal("repository-domain.json", "release_not_admitted")
     versions = declared_versions(root)
     version = versions["pyproject.toml"]
@@ -149,7 +231,7 @@ def _git(root: Path, *arguments: str) -> tuple[int, str]:
 
 
 def check_tag(root: Path, tag: str, ref: str) -> str:
-    """Require the run's ref to be the tag, naming the checked-out commit on ``origin/main``.
+    """Require the run's ref to be an annotated tag naming the unchanged checked-out commit on main.
 
     Parameters
     ----------
@@ -165,15 +247,28 @@ def check_tag(root: Path, tag: str, ref: str) -> str:
     str
         The tagged commit.
     """
+    root = _admitted(root)
     version = check_version(root, tag)
     if ref != f"refs/tags/{tag}":
         raise ReleaseRefusal("ref", "ref_not_the_tag")
-    code, tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    code, kind = _git(root, "cat-file", "-t", f"refs/tags/{tag}")
     if code != 0:
         raise ReleaseRefusal("tag", "tag_unavailable", 3)
-    _, head = _git(root, "rev-parse", "HEAD")
+    if kind != "tag":
+        raise ReleaseRefusal("tag", "tag_not_annotated")
+    code, tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    if code != 0:
+        raise ReleaseRefusal("tag", "tag_not_on_a_commit")
+    code, head = _git(root, "rev-parse", "--verify", "HEAD")
+    if code != 0:
+        raise ReleaseRefusal("git", "head_unavailable", 3)
     if tagged != head:
         raise ReleaseRefusal("tag", "tag_not_checked_out")
+    code, changes = _git(root, "status", "--porcelain", "--untracked-files=no")
+    if code != 0:
+        raise ReleaseRefusal("git", "status_unavailable", 3)
+    if changes:
+        raise ReleaseRefusal("tag", "working_tree_changed")
     code, _ = _git(root, "merge-base", "--is-ancestor", tagged, "refs/remotes/origin/main")
     if code != 0:
         raise ReleaseRefusal("tag", "tag_not_on_main")
@@ -197,13 +292,30 @@ def expected_files(version: str) -> list[str]:
 
 
 def _digests(directory: Path) -> dict[str, str]:
+    if directory.is_symlink():
+        raise ReleaseRefusal("dist", "distribution_link_refused")
     try:
         entries = sorted(directory.iterdir())
     except OSError as error:
         raise ReleaseRefusal("dist", "distribution_unavailable", 3) from error
-    if any(not path.is_file() or path.is_symlink() for path in entries):
-        raise ReleaseRefusal("dist", "distribution_entry_not_file")
-    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in entries}
+    digests: dict[str, str] = {}
+    for path in entries:
+        try:
+            descriptor = os.open(path, READ_FLAGS)
+            try:
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    raise ReleaseRefusal("dist", "distribution_entry_not_file")
+                with os.fdopen(descriptor, "rb") as stream:
+                    descriptor = -1
+                    digests[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
+            finally:
+                if descriptor >= 0:
+                    os.close(descriptor)
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise ReleaseRefusal("dist", "distribution_entry_not_file") from error
+            raise ReleaseRefusal("dist", "distribution_unavailable", 3) from error
+    return digests
 
 
 def write_manifest(root: Path, dist: Path, output: Path) -> list[str]:
@@ -253,8 +365,8 @@ def verify_manifest(dist: Path, manifest: Path) -> list[str]:
         The verified file names.
     """
     try:
-        text = manifest.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as error:
+        text = _read_bytes(manifest, "manifest", "manifest_unavailable").decode("utf-8")
+    except UnicodeDecodeError as error:
         raise ReleaseRefusal("manifest", "manifest_unavailable", 3) from error
     recorded: dict[str, str] = {}
     for line in text.splitlines():
@@ -296,12 +408,22 @@ class _Arguments(argparse.Namespace):
     manifest: str
     first: str
     second: str
+    directory: str
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("version", "tag", "manifest", "verify", "compare", "source-date-epoch"):
+    for name in (
+        "version",
+        "tag",
+        "manifest",
+        "verify",
+        "compare",
+        "shift-mtimes",
+        "fresh",
+        "source-date-epoch",
+    ):
         command = commands.add_parser(name, exit_on_error=False)
         command.add_argument("--root", default=".")
         if name == "version":
@@ -318,7 +440,48 @@ def _parser() -> argparse.ArgumentParser:
         if name == "compare":
             command.add_argument("--first", required=True)
             command.add_argument("--second", required=True)
+        if name in {"shift-mtimes", "fresh"}:
+            command.add_argument("--directory", required=True)
     return parser
+
+
+def require_fresh(directory: Path) -> str:
+    """Require the release directory not to exist yet, so no earlier build can mix into this one.
+
+    Parameters
+    ----------
+    directory : pathlib.Path
+        The release build directory.
+
+    Returns
+    -------
+    str
+        The directory, which ``make dist`` then creates.
+    """
+    if directory.is_symlink() or directory.exists():
+        raise ReleaseRefusal("release_directory", "release_directory_not_fresh")
+    return str(directory)
+
+
+def shift_export_mtimes(directory: Path) -> int:
+    """Move every file time of the second source export, so the build cannot depend on file times.
+
+    Parameters
+    ----------
+    directory : pathlib.Path
+        The second export of the Git index; a link is refused.
+
+    Returns
+    -------
+    int
+        The number of files whose time was moved.
+    """
+    if directory.is_symlink() or not directory.is_dir():
+        raise ReleaseRefusal("export", "export_unavailable", 3)
+    count = shift_mtimes(directory, MTIME_SHIFT_SECONDS)
+    if count == 0:
+        raise ReleaseRefusal("export", "export_empty")
+    return count
 
 
 def _run(args: _Arguments) -> dict[str, object]:
@@ -334,6 +497,10 @@ def _run(args: _Arguments) -> dict[str, object]:
         return {"files": verify_manifest(Path(args.dist), Path(args.manifest))}
     if args.command == "compare":
         return {"files": compare_builds(Path(args.first), Path(args.second))}
+    if args.command == "shift-mtimes":
+        return {"shifted": shift_export_mtimes(Path(args.directory))}
+    if args.command == "fresh":
+        return {"directory": require_fresh(Path(args.directory))}
     return {"source_date_epoch": SOURCE_DATE_EPOCH}
 
 
@@ -379,6 +546,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
                 "gate": "release_check",
                 "command": args.command,
                 "status": "pass",
+                "reasons": [],
                 **result,
             }
     text = json.dumps(document, sort_keys=True, indent=2) + "\n"

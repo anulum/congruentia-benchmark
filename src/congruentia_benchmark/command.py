@@ -41,6 +41,17 @@ class _Group(Protocol):
 
 _GROUPS: dict[str, _Group] = {"catalogue": catalogue.main}
 
+
+def _emit(output: TextIO, text: str, code: int) -> int:
+    """Write and flush the usage or the invocation report; a failing destination gives 3 or higher."""
+    try:
+        output.write(text)
+        output.flush()
+    except (OSError, ValueError):
+        return max(3, code)
+    return code
+
+
 _USAGE = (
     "usage: congruentia-benchmark GROUP ARGUMENTS\n"
     "groups:\n"
@@ -71,11 +82,9 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments in (["--help"], ["-h"]):
-        stream.write(_USAGE)
-        return 0
+        return _emit(stream, _USAGE, 0)
     group = _GROUPS.get(arguments[0]) if arguments else None
     if group is None:
         report = {"code": "invalid_arguments", "status": "invalid_invocation"}
-        stream.write(json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n")
-        return 4
+        return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
     return group(arguments[1:], output=stream)

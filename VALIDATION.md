@@ -55,7 +55,7 @@ The first implemented capability is the catalogue verifier, `congruentia_benchma
 
 ## Release
 
-Release 0.1.0 is published on PyPI. Its build job requires two byte-identical builds of the wheel and the source archive before it writes the manifest, and each published file carries a PEP 740 attestation from this repository's publication workflow. The release steps are in the repository's RELEASING.md.
+The package is published on PyPI. Each release's build job requires two byte-identical builds of the wheel and the source archive before it writes the manifest, and each published file carries a PEP 740 attestation from this repository's publication workflow. The release steps are in the repository's RELEASING.md.
 
 ## Evidence limits
 

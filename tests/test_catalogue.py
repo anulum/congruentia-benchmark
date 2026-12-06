@@ -31,6 +31,7 @@ from jsonschema import Draft202012Validator
 from congruentia_benchmark import __version__
 from congruentia_benchmark._strict_json import JsonValue, canonical_bytes
 from congruentia_benchmark.catalogue import (
+    BLANK_CHARACTERS,
     FIELDS,
     MAX_CATALOGUE_BYTES,
     MAX_SLUG_LENGTH,
@@ -117,7 +118,7 @@ def test_valid_catalogue(catalogue: Catalogue) -> None:
     row = catalogue.row("beta-domain/timing-run/rights")
     assert row.text == 'Quote "as is"; line\nbreak.'
     assert row.source.line == 1
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.1.1"
 
 
 def test_unknown_row(catalogue: Catalogue) -> None:
@@ -518,3 +519,109 @@ def test_json_schema_agrees_with_the_verifier() -> None:
         assert list(validator.iter_errors(document)) != []
         with pytest.raises(CatalogueError):
             parse_catalogue(encode(document))
+
+
+class _Unwritable(io.StringIO):
+    """A report destination whose writes fail, like a closed pipe."""
+
+    def write(self, text: str) -> int:
+        """Refuse every write."""
+        raise BrokenPipeError(32, "Broken pipe")
+
+
+@pytest.mark.parametrize(
+    ("case_kind", "slug"),
+    [
+        ("a" * 58 + " b", "a" * 58 + "-b"),
+        ("a" * 59 + " b", "a" * 59),
+        ("a" * 60 + " b", "a" * 60),
+    ],
+)
+def test_a_cut_slug_never_ends_in_a_hyphen(case_kind: str, slug: str) -> None:
+    """Strip the separator the cut leaves at the end, so a slug always ends in a letter or digit."""
+    assert case_kind_slug(case_kind) == slug
+    assert not slug.endswith("-") and len(slug) <= MAX_SLUG_LENGTH
+
+
+def test_blank_characters_are_python_and_ecmascript_white_space() -> None:
+    """Hold the shared blank class to Python's white space plus the ECMAScript-only BOM."""
+    python = {chr(code) for code in range(0x110000) if chr(code).isspace()}
+    assert set(BLANK_CHARACTERS) == python | {"﻿"}
+    assert len(BLANK_CHARACTERS) == len(set(BLANK_CHARACTERS))
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("rows", 0, "field_label"), ""),
+        (("rows", 0, "field_label"), " \t"),
+        (("rows", 0, "field_label"), "\x1c"),
+        (("rows", 0, "text"), "﻿"),
+    ],
+)
+def test_a_blank_label_or_text_is_refused(path: tuple[Any, ...], value: str) -> None:
+    """Refuse a row whose field label or text holds only blank characters."""
+    assert refusal(_mutated(_set(path, value))) == "empty_text"
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("rows", 0, "text"), "   "),
+        (("rows", 0, "text"), "﻿"),
+        (("rows", 0, "text"), "\x1c"),
+        (("rows", 0, "field_label"), ""),
+        (("rows", 0, "field_label"), " \t"),
+        (("rows", 0, "case_kind"), "---"),
+        (("rows", 0, "row_id"), ""),
+        (("rows", 0, "row_id"), "alpha-domain/lattice-sweep-exact-/observables"),
+    ],
+)
+def test_the_schema_refuses_what_the_verifier_refuses(path: tuple[Any, ...], value: str) -> None:
+    """Keep the shipped JSON Schema from admitting rows the verifier refuses."""
+    schema = json.loads((ROOT / "schemas" / f"{SCHEMA_ID}.schema.json").read_text(encoding="utf-8"))
+    document = make_document()
+    _set(path, value)(document)
+    assert list(Draft202012Validator(schema).iter_errors(document)) != []
+    with pytest.raises(CatalogueError):
+        parse_catalogue(encode(document))
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"One seed.": "1"},
+        {"note": "One seed. "},
+        {"note": "As written: One seed."},
+        {"nested": [{"One seed.": True}]},
+    ],
+)
+def test_a_row_text_as_a_key_or_inside_a_string_is_restated(
+    catalogue: Catalogue, extra: dict[str, JsonValue]
+) -> None:
+    """Refuse a row's text carried as a key or inside a longer string as a restatement."""
+    block: dict[str, JsonValue] = {
+        **_citation(catalogue, "alpha-domain/lattice-sweep-exact/unit_of_independence"),
+        **extra,
+    }
+    with pytest.raises(CatalogueError) as error:
+        verify_citation(catalogue, block)
+    assert error.value.code == "row_restated"
+
+
+def test_an_unwritable_report_returns_unavailable(tmp_path: Path, catalogue: Catalogue) -> None:
+    """Return exit 3 or higher when the report cannot be written, instead of raising."""
+    path = tmp_path / "catalogue.json"
+    path.write_bytes(encode(make_document()))
+    citation = tmp_path / "citation.json"
+    citation.write_bytes(
+        canonical_bytes(_citation(catalogue, "alpha-domain/lattice-sweep-exact/observables"))
+    )
+    assert main(["verify", str(path)], output=_Unwritable()) == 3
+    assert main(["cite", str(path), str(citation)], output=_Unwritable()) == 3
+    assert main(["verify", str(tmp_path / "absent.json")], output=_Unwritable()) == 3
+    assert main(["--help"], output=_Unwritable()) == 3
+    assert main(["unknown"], output=_Unwritable()) == 4
+    closed = io.StringIO()
+    closed.close()
+    assert main(["verify", str(path)], output=closed) == 3

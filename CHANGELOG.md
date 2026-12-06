@@ -12,6 +12,8 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
 ### Added
 
 - The README shows the PyPI release with its badge and install command, and VALIDATION states the published release. After the release transition the documentation check admits exactly these release references: a link only when its whole value is the PyPI version badge, the PyPI project page or this repository's release tag of the declared version, and visible text only the two install commands, each as a whole command that names no other package, version, extra or source. Every other publication reference is still refused.
@@ -20,6 +22,16 @@ CONGRUENTIA-BENCHMARK — repository foundation
 ### Changed
 
 - Each test shard's observations open with the interpreter profile: the optimisation level, pytest's assertion mode, the Python and pytest versions and the loaded plugins. The combine job refuses a missing, malformed, optimised, non-rewriting or disagreeing profile and states the common profile with the result. pytest turns its warning about an optimised interpreter into an error, so an optimised run refuses before any test.
+- Release 0.1.1. The README, VALIDATION, SECURITY and the package description no longer name a version, so they stay true before and after each publication: the PyPI badge shows the current release, the README links the releases page, and this changelog lists every release.
+
+### Fixed
+
+- The catalogue verifier's row-id slug no longer ends in a hyphen when a long case kind is cut at the 60-character limit; such slugs were outside the documented form.
+- A row's field label must not be blank, like its text. Both use one explicit class of blank characters, so a text holding only a byte order mark or an information separator is now refused too. The shipped JSON Schema requires the same, a slug character in the case kind and a structured row id, so it no longer admits rows the verifier refuses.
+- A citation that carries a row's text as a key, or inside a longer string, is refused as a restatement (`row_restated`); it was refused, but as `unexpected_field`.
+- The catalogue and command entry points return exit 3 or higher when their report cannot be written, instead of raising, and a symbolic link is refused by the open call itself, without a gap between check and use.
+- After an independent debug audit, the release gates are tightened: the preflight runs the release version check; the lifecycle is read from repository-domain.json; a release tag must be annotated, point at the readable checked-out commit and find the tracked files unchanged; release dates must be real calendar dates; the checks read their inputs only as regular files, the manifest with a size limit and the distribution files streamed. `make dist` refuses an existing release directory, moves the file times of its second export and installs and exercises the built wheel and a wheel rebuilt from the source archive before the files can be published.
+- The contributing guide and the validation tooling page no longer describe the local-only profile (main and zero remotes); they state the inventory policy the published repository enforces: branch main or a detached checkout, and no remote or only origin at the canonical public remote.
 
 ## [0.1.0] - 2026-12-05
 

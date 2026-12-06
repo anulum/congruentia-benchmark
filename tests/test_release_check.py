@@ -5,7 +5,7 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # CONGRUENTIA-BENCHMARK — release gates
-"""Check one version everywhere, the tag on main and exact artefacts against real files and Git."""
+"""Check one version everywhere, the annotated tag on main and exact artefacts against real files and Git."""
 
 from __future__ import annotations
 
@@ -19,14 +19,19 @@ from pathlib import Path
 
 import pytest
 
+import release_check
+from preflight_checks import run_check
 from release_check import (
     ReleaseRefusal,
     check_tag,
     check_version,
     compare_builds,
+    declared_lifecycle,
     declared_versions,
     expected_files,
     main,
+    require_fresh,
+    shift_export_mtimes,
     verify_manifest,
     write_manifest,
 )
@@ -39,24 +44,39 @@ SURFACES = [
     "CHANGELOG.md",
     "CITATION.cff",
     ".zenodo.json",
+    "repository-domain.json",
 ]
+GIT_USER = ("-c", "user.name=t", "-c", "user.email=t@invalid")
 
 
 @pytest.fixture
 def release(tmp_path: Path) -> Path:
     """Copy the actual release surfaces of this checkout."""
+    root = tmp_path / "checkout"
     for name in SURFACES:
-        target = tmp_path / name
+        target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
-    return tmp_path
+    return root
 
 
 def _git(root: Path, *arguments: str) -> str:
     result = subprocess.run(
-        ["git", *arguments], cwd=root, capture_output=True, text=True, check=True, timeout=30
+        ["git", *GIT_USER, *arguments],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
     )
     return result.stdout.strip()
+
+
+def _committed(root: Path) -> str:
+    _git(root, "init", "-q", "--initial-branch=main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "r")
+    return _git(root, "rev-parse", "HEAD")
 
 
 def test_actual_surfaces_declare_one_release_version(release: Path) -> None:
@@ -66,9 +86,59 @@ def test_actual_surfaces_declare_one_release_version(release: Path) -> None:
     with pytest.raises(ReleaseRefusal) as tag:
         check_version(release, "v9.9.9")
     assert (tag.value.path, tag.value.code) == ("tag", "version_mismatch")
-    with pytest.raises(ReleaseRefusal) as lifecycle:
-        check_version(release, lifecycle="public_repository")
-    assert lifecycle.value.code == "release_not_admitted"
+    assert declared_lifecycle(release) == "release_or_deployment"
+
+
+@pytest.mark.parametrize(
+    ("content", "code", "exit_code"),
+    [
+        ('{"lifecycle": "public_repository"}', "release_not_admitted", 2),
+        ('{"lifecycle": 1}', "lifecycle_missing", 2),
+        ("[]", "lifecycle_missing", 2),
+        ('{"lifecycle": "a", "lifecycle": "b"}', "descriptor_not_json", 2),
+        ('{"lifecycle": NaN}', "descriptor_not_json", 2),
+        ("{", "descriptor_not_json", 2),
+        (None, "input_unavailable", 3),
+    ],
+)
+def test_the_lifecycle_is_read_from_the_descriptor(
+    release: Path, content: str | None, code: str, exit_code: int
+) -> None:
+    """Admit a release only when the checkout's own descriptor declares the release lifecycle."""
+    path = release / "repository-domain.json"
+    if content is None:
+        path.unlink()
+    else:
+        path.write_text(content)
+    with pytest.raises(ReleaseRefusal) as refused:
+        check_version(release)
+    assert (refused.value.path, refused.value.code, refused.value.exit_code) == (
+        "repository-domain.json",
+        code,
+        exit_code,
+    )
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "## [0.1.0] - 2026-02-30",
+        "## [0.1.0] - 2026-99-99",
+        "## [9.9.9]\n\n## [0.1.0] - 2026-12-05",
+        "## [9.9.9] - draft\n\n## [0.1.0] - 2026-12-05",
+    ],
+)
+def test_the_first_released_section_needs_a_real_date(release: Path, heading: str) -> None:
+    """Refuse an impossible date, and an undated section above the released one."""
+    version = check_version(release)
+    path = release / "CHANGELOG.md"
+    text = path.read_text()
+    current = next(line for line in text.splitlines() if line.startswith(f"## [{version}]"))
+    path.write_text(text.replace(current, heading.replace("0.1.0", version), 1))
+    assert declared_versions(release)["CHANGELOG.md"] is None
+    with pytest.raises(ReleaseRefusal) as refused:
+        check_version(release)
+    assert (refused.value.path, refused.value.code) == ("CHANGELOG.md", "version_mismatch")
 
 
 @pytest.mark.parametrize(
@@ -120,8 +190,8 @@ def test_surfaces_without_a_version_report_none(release: Path) -> None:
     assert set(declared_versions(release).values()) == {None}
 
 
-def test_inputs_refuse_links_absence_excess_and_encoding(release: Path) -> None:
-    """Refuse a linked, missing, oversized or non-UTF-8 surface."""
+def test_inputs_refuse_links_absence_excess_encoding_and_non_regular_files(release: Path) -> None:
+    """Refuse a linked, missing, oversized, non-UTF-8 or non-regular (FIFO, directory) surface."""
     path = release / "CITATION.cff"
     original = path.read_bytes()
     path.write_bytes(b"\xff")
@@ -136,49 +206,122 @@ def test_inputs_refuse_links_absence_excess_and_encoding(release: Path) -> None:
     with pytest.raises(ReleaseRefusal) as absent:
         check_version(release)
     assert (absent.value.code, absent.value.exit_code) == ("input_unavailable", 3)
-    target = release / "target.cff"
+    target = release.parent / "target.cff"
     target.write_bytes(original)
     path.symlink_to(target)
     with pytest.raises(ReleaseRefusal) as linked:
         check_version(release)
     assert linked.value.code == "input_link_refused"
+    path.unlink()
+    os.mkfifo(path)
+    with pytest.raises(ReleaseRefusal) as fifo:
+        check_version(release)
+    assert (fifo.value.path, fifo.value.code) == ("CITATION.cff", "input_not_regular")
+    path.unlink()
+    path.mkdir()
+    with pytest.raises(ReleaseRefusal) as directory:
+        check_version(release)
+    assert (directory.value.path, directory.value.code) == ("CITATION.cff", "input_not_regular")
 
 
-def test_tag_must_be_the_checked_out_commit_on_main(release: Path) -> None:
-    """Admit the tag on main and refuse another ref, a missing tag, another commit and a side branch."""
+def test_a_linked_root_and_an_invalid_root_are_refused(release: Path) -> None:
+    """Refuse a checkout reached through a link, and a root name that cannot be a path."""
+    linked = release.parent / "linked"
+    linked.symlink_to(release)
+    with pytest.raises(ReleaseRefusal) as root_link:
+        check_version(linked)
+    assert (root_link.value.path, root_link.value.code) == ("repository_root", "root_link_refused")
+    with pytest.raises(ReleaseRefusal) as invalid:
+        check_tag(Path("bad\0root"), "v0.1.0", "refs/tags/v0.1.0")
+    assert (invalid.value.code, invalid.value.exit_code) == ("invalid_root", 4)
+
+
+def test_tag_must_be_annotated_on_the_unchanged_checked_out_commit_on_main(
+    release: Path,
+) -> None:
+    """Admit an annotated tag on main; refuse a lightweight or tree tag, another ref, a moved tree."""
     version = check_version(release)
     tag = "v" + version
-    _git(release, "init", "-q", "--initial-branch=main")
-    _git(release, "-c", "user.name=t", "-c", "user.email=t@invalid", "add", "-A")
-    _git(release, "-c", "user.name=t", "-c", "user.email=t@invalid", "commit", "-q", "-m", "r")
+    head = _committed(release)
     with pytest.raises(ReleaseRefusal) as missing:
         check_tag(release, tag, f"refs/tags/{tag}")
     assert missing.value.code == "tag_unavailable"
     _git(release, "tag", tag)
-    head = _git(release, "rev-parse", "HEAD")
+    with pytest.raises(ReleaseRefusal) as lightweight:
+        check_tag(release, tag, f"refs/tags/{tag}")
+    assert lightweight.value.code == "tag_not_annotated"
+    _git(release, "tag", "-d", tag)
+    _git(release, "tag", "-a", tag, _git(release, "rev-parse", "HEAD^{tree}"), "-m", "tree")
+    with pytest.raises(ReleaseRefusal) as on_tree:
+        check_tag(release, tag, f"refs/tags/{tag}")
+    assert on_tree.value.code == "tag_not_on_a_commit"
+    _git(release, "tag", "-d", tag)
+    _git(release, "tag", "-a", tag, "-m", "release")
     with pytest.raises(ReleaseRefusal) as off_main:
         check_tag(release, tag, f"refs/tags/{tag}")
     assert off_main.value.code == "tag_not_on_main"
     _git(release, "update-ref", "refs/remotes/origin/main", head)
     assert check_tag(release, tag, f"refs/tags/{tag}") == f"{version} {head}"
     report = io.StringIO()
-    assert (
-        main(
-            ["tag", "--root", str(release), "--tag", tag, "--ref", f"refs/tags/{tag}"],
-            output=report,
-        )
-        == 0
-    )
+    arguments = ["tag", "--root", str(release), "--tag", tag, "--ref", f"refs/tags/{tag}"]
+    assert main(arguments, output=report) == 0
     assert json.loads(report.getvalue())["commit"] == head
     with pytest.raises(ReleaseRefusal) as ref:
         check_tag(release, tag, "refs/heads/main")
     assert ref.value.code == "ref_not_the_tag"
     (release / "extra.txt").write_text("next")
-    _git(release, "-c", "user.name=t", "-c", "user.email=t@invalid", "add", "-A")
-    _git(release, "-c", "user.name=t", "-c", "user.email=t@invalid", "commit", "-q", "-m", "n")
+    _git(release, "add", "-A")
+    _git(release, "commit", "-q", "-m", "n")
     with pytest.raises(ReleaseRefusal) as moved:
         check_tag(release, tag, f"refs/tags/{tag}")
     assert moved.value.code == "tag_not_checked_out"
+
+
+def test_a_tag_over_changed_tracked_files_is_refused(release: Path) -> None:
+    """Refuse version files edited in the working tree after the tagged commit."""
+    version = check_version(release)
+    head = _committed(release)
+    _git(release, "update-ref", "refs/remotes/origin/main", head)
+    for name in SURFACES[:5]:
+        path = release / name
+        path.write_text(path.read_text().replace(version, "9.9.9"))
+    _git(release, "tag", "-a", "v9.9.9", "-m", "release")
+    assert check_version(release, "v9.9.9") == "9.9.9"
+    with pytest.raises(ReleaseRefusal) as changed:
+        check_tag(release, "v9.9.9", "refs/tags/v9.9.9")
+    assert (changed.value.path, changed.value.code) == ("tag", "working_tree_changed")
+
+
+@pytest.mark.parametrize(
+    ("failing", "path", "code"),
+    [
+        (("rev-parse", "--verify", "HEAD"), "git", "head_unavailable"),
+        (("status", "--porcelain", "--untracked-files=no"), "git", "status_unavailable"),
+    ],
+)
+def test_git_failures_after_the_tag_are_unavailable(
+    release: Path, monkeypatch: pytest.MonkeyPatch, failing: tuple[str, ...], path: str, code: str
+) -> None:
+    """Report a failing HEAD or status read as unavailable instead of comparing empty output."""
+    head = _committed(release)
+    tag = "v" + check_version(release)
+    _git(release, "tag", "-a", tag, "-m", "release")
+    _git(release, "update-ref", "refs/remotes/origin/main", head)
+    real = release_check._git
+
+    def fake(root: Path, *arguments: str) -> tuple[int, str]:
+        if arguments == failing:
+            return 128, ""
+        return real(root, *arguments)
+
+    monkeypatch.setattr("release_check._git", fake)
+    with pytest.raises(ReleaseRefusal) as unavailable:
+        check_tag(release, tag, f"refs/tags/{tag}")
+    assert (unavailable.value.path, unavailable.value.code, unavailable.value.exit_code) == (
+        path,
+        code,
+        3,
+    )
 
 
 def test_tag_refuses_when_git_cannot_start(release: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -274,6 +417,10 @@ def test_cli_reports_every_command(release: Path, tmp_path: Path) -> None:
     assert run("manifest", "--root", str(release), *out)[0] == 0
     assert run("verify", "--dist", str(dist), "--manifest", str(manifest))[0] == 0
     assert run("compare", "--first", str(dist), "--second", str(dist))[0] == 0
+    code, text = run("fresh", "--directory", str(tmp_path / "release"))
+    assert code == 0 and json.loads(text)["reasons"] == []
+    assert run("fresh", "--directory", str(dist))[0] == 2
+    assert run("shift-mtimes", "--directory", str(dist))[0] == 0
     assert run("source-date-epoch") == (0, f"{SOURCE_DATE_EPOCH}\n")
     _git(release, "init", "-q", "--initial-branch=main")
     code, text = run("tag", "--root", str(release), "--tag", f"v{version}", "--ref", "x")
@@ -318,3 +465,107 @@ def test_the_native_command_runs_as_its_own_process() -> None:
     )
     assert result.returncode == 0
     assert json.loads(result.stdout)["status"] == "pass"
+
+
+def test_digests_refuse_a_linked_directory_a_linked_entry_and_unreadable_entries(
+    tmp_path: Path,
+) -> None:
+    """Hash only regular files of a real directory, streaming each file."""
+    dist = _dist(tmp_path / "dist", ["a.whl"])
+    linked = tmp_path / "linked"
+    linked.symlink_to(dist)
+    with pytest.raises(ReleaseRefusal) as directory:
+        compare_builds(linked, dist)
+    assert directory.value.code == "distribution_link_refused"
+    (dist / "b.whl").symlink_to(dist / "a.whl")
+    with pytest.raises(ReleaseRefusal) as entry:
+        compare_builds(dist, dist)
+    assert entry.value.code == "distribution_entry_not_file"
+    (dist / "b.whl").unlink()
+    (dist / "a.whl").chmod(0)
+    with pytest.raises(ReleaseRefusal) as unreadable:
+        compare_builds(dist, dist)
+    assert (unreadable.value.code, unreadable.value.exit_code) == ("distribution_unavailable", 3)
+
+
+def test_the_manifest_is_read_bounded_and_never_through_a_link(
+    release: Path, tmp_path: Path
+) -> None:
+    """Refuse a linked, oversized or undecodable manifest."""
+    names = expected_files(check_version(release))
+    dist = _dist(tmp_path / "dist", names)
+    manifest = tmp_path / "manifest/SHA256SUMS"
+    write_manifest(release, dist, manifest)
+    linked = tmp_path / "linked-SHA256SUMS"
+    linked.symlink_to(manifest)
+    with pytest.raises(ReleaseRefusal) as link:
+        verify_manifest(dist, linked)
+    assert link.value.code == "input_link_refused"
+    large = tmp_path / "large"
+    large.write_bytes(b"0" * 1_048_577)
+    with pytest.raises(ReleaseRefusal) as excess:
+        verify_manifest(dist, large)
+    assert excess.value.code == "input_limit_exceeded"
+    undecodable = tmp_path / "undecodable"
+    undecodable.write_bytes(b"\xff")
+    with pytest.raises(ReleaseRefusal) as encoding:
+        verify_manifest(dist, undecodable)
+    assert (encoding.value.code, encoding.value.exit_code) == ("manifest_unavailable", 3)
+
+
+def test_the_release_directory_must_be_fresh(tmp_path: Path) -> None:
+    """Admit an absent release directory and refuse an existing or linked one."""
+    assert require_fresh(tmp_path / "release") == str(tmp_path / "release")
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    linked = tmp_path / "dangling"
+    linked.symlink_to(tmp_path / "absent")
+    for directory in (existing, linked):
+        with pytest.raises(ReleaseRefusal) as refused:
+            require_fresh(directory)
+        assert refused.value.code == "release_directory_not_fresh"
+
+
+def test_the_second_export_has_every_file_time_moved(tmp_path: Path) -> None:
+    """Move every file time of a real export and refuse an empty, absent or linked one."""
+    export = tmp_path / "export"
+    (export / "src").mkdir(parents=True)
+    (export / "src/a.py").write_text("a")
+    (export / "b.txt").write_text("b")
+    before = (export / "b.txt").stat().st_mtime_ns
+    assert shift_export_mtimes(export) == 2
+    assert (export / "b.txt").stat().st_mtime_ns > before
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(ReleaseRefusal) as empty:
+        shift_export_mtimes(tmp_path / "empty")
+    assert empty.value.code == "export_empty"
+    linked = tmp_path / "linked"
+    linked.symlink_to(export)
+    for directory in (tmp_path / "absent", linked):
+        with pytest.raises(ReleaseRefusal) as unavailable:
+            shift_export_mtimes(directory)
+        assert (unavailable.value.code, unavailable.value.exit_code) == ("export_unavailable", 3)
+
+
+def test_preflight_refuses_a_version_split(tmp_path: Path) -> None:
+    """Run the release-version check through the preflight boundary on a split checkout."""
+    (tmp_path / ".venv/bin").mkdir(parents=True)
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / "tools").mkdir()
+    for name in (
+        "release_check.py",
+        "repository_policy.py",
+        "command_runner.py",
+        "repro_build.py",
+        "wheel_boundary.py",
+        "check_repository_metadata.py",
+    ):
+        shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
+    for name in SURFACES:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    assert run_check(tmp_path, "release-version").status == "pass"
+    zenodo = tmp_path / ".zenodo.json"
+    zenodo.write_text(zenodo.read_text().replace('"version": "', '"version": "9'))
+    result = run_check(tmp_path, "release-version")
+    assert (result.status, result.exit_code, result.code) == ("refused", 2, "check_failed")

@@ -10,7 +10,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 # Congruentia Benchmark
 
-Congruentia Benchmark is the repository of a planned cross-domain scientific benchmark and report format. Version 0.1.0 publishes its first implemented capability, the units-and-windows catalogue verifier.
+Congruentia Benchmark is the repository of a planned cross-domain scientific benchmark and report format. The package publishes its first implemented capability, the units-and-windows catalogue verifier.
 
 - `congruentia_benchmark.catalogue` verifies a catalogue of verbatim domain statements about units and windows. A catalogue file must be its own RFC 8785 serialisation, so its digest is its identity. A record must cite catalogue rows by id under that digest and is refused if it restates a row instead.
 - The command `congruentia-benchmark catalogue verify CATALOGUE` checks a catalogue file, and `congruentia-benchmark catalogue cite CATALOGUE CITATION` checks a citation block against it. Each prints one JSON report and exits 0 when verified, 2 when refused, 3 when an input is unavailable and 4 for an invalid invocation.
