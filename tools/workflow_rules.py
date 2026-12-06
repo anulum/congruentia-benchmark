@@ -12,9 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from check_repository_metadata import SCOPE
+from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "51a3dc6179062e65b79a42984d38f53c5ed53e8a87b3fd4df04c7913ca1c9660"
+PROVENANCE_SHA256 = "7af30fe34f4ad9f9b034ce6a42bd450b853cac7de1a444e44ffd16dca4084d45"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -23,6 +23,8 @@ ROLES = {
     "codeql.yml": "analysis",
     "sbom.yml": "inventory",
     "scorecard.yml": "publication",
+    # Package publication exists only after the release transition; before it, publish.yml refuses.
+    **({"publish.yml": "package-publication"} if LIFECYCLE == "release_or_deployment" else {}),
 }
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
@@ -342,6 +344,116 @@ CI_JOBS: dict[str, dict[str, object]] = {
 }
 
 
+PYPI_PUBLISH = "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
+PACKAGE_TRIGGERS: dict[str, object] = {
+    "release": {"types": ["published"]},
+    "workflow_dispatch": {
+        "inputs": {
+            "tag": {
+                "description": (
+                    "The release tag, v followed by the version; dispatch the workflow on that tag."
+                ),
+                "required": True,
+                "type": "string",
+            }
+        }
+    },
+}
+_TOOLING_ENVIRONMENT = {
+    "UV_LINK_MODE": "hardlink",
+    "UV_CACHE_DIR": _expression("github.workspace") + "/.tool-cache/uv-cache",
+    "TMPDIR": _expression("github.workspace") + "/.tool-cache/tmp",
+    "PRE_COMMIT_HOME": _expression("github.workspace") + "/.tool-cache/pre-commit",
+    "PYTHONDONTWRITEBYTECODE": "1",
+}
+PACKAGE_JOBS: dict[str, dict[str, object]] = {
+    "build": {
+        "name": "Build the release artefacts",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 20,
+        "permissions": {"contents": "read"},
+        "outputs": {"dist-id": _expression("steps.dist-upload.outputs.artifact-id")},
+        "env": {
+            "CI_JOB_CLASS": "release-build",
+            "CI_SOURCE_SCOPE": "maintained-python-and-repository",
+        },
+        "steps": [
+            {
+                "name": "Read the exact tagged source",
+                "uses": CHECKOUT,
+                "with": {
+                    "ref": _expression("github.ref"),
+                    "persist-credentials": False,
+                    "fetch-depth": 0,
+                },
+            },
+            _SETUP_STEPS[1],
+            {
+                "name": "Select the verified uv release",
+                "uses": SETUP_UV,
+                "with": {**SETUP_UV_INPUTS, "enable-cache": False},
+            },
+            _SETUP_STEPS[3],
+            {
+                "name": "Require the tag to be the checked-out release on main",
+                "run": "make release-tag",
+                "env": {
+                    "RELEASE_TAG": _expression("github.event.release.tag_name || inputs.tag"),
+                    "RELEASE_REF": _expression("github.ref"),
+                },
+            },
+            {"name": "Build the reproducible artefacts and their manifest", "run": "make dist"},
+            {
+                "id": "dist-upload",
+                "name": "Hand the artefacts and manifest to the publish job",
+                "uses": UPLOAD_ARTIFACT,
+                "with": {
+                    "name": "release-dist-" + _RUN,
+                    "path": ".tool-cache/release/dist/\n.tool-cache/release/manifest/",
+                    "if-no-files-found": "error",
+                    "retention-days": 30,
+                    "include-hidden-files": True,
+                },
+            },
+        ],
+    },
+    "publish": {
+        "name": "Publish to PyPI",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 15,
+        "needs": ["build"],
+        "environment": "pypi",
+        "permissions": {"contents": "read", "id-token": "write"},
+        "env": {"CI_JOB_CLASS": "package-publication", "CI_SOURCE_SCOPE": "release-artefacts"},
+        "steps": [
+            {
+                "name": "Receive the built artefacts",
+                "uses": DOWNLOAD_ARTIFACT,
+                "with": {
+                    "artifact-ids": _expression("needs.build.outputs.dist-id"),
+                    "path": ".tool-cache/release",
+                    "merge-multiple": True,
+                    "digest-mismatch": "error",
+                },
+            },
+            {
+                "name": "Require exactly the manifest's files",
+                "run": (
+                    "cd .tool-cache/release/dist\n"
+                    "sha256sum --check --strict ../manifest/SHA256SUMS\n"
+                    'test "$(find . -mindepth 1 | wc -l)" -eq "$(wc -l < ../manifest/SHA256SUMS)"'
+                ),
+            },
+            {
+                "name": "Publish with trusted publishing and attestations",
+                "uses": PYPI_PUBLISH,
+                "with": {"packages-dir": ".tool-cache/release/dist/"},
+            },
+        ],
+    },
+}
+
+
 @dataclass(frozen=True)
 class WorkflowIssue:
     """Locate a controlled workflow-policy diagnostic.
@@ -464,6 +576,67 @@ def _publication_job_issues(name: str, job: dict[object, object]) -> list[Workfl
     if job.get("steps") != PUBLICATION_STEPS:
         reasons.append(WorkflowIssue(name, "publication_steps_not_selected"))
     return reasons
+
+
+def check_package_workflow(name: str, value: dict[object, object]) -> list[WorkflowIssue]:
+    """Hold the package publication workflow's top level to its exact contract.
+
+    It exists only in the ``release_or_deployment`` lifecycle. It runs for a published release, or
+    when dispatched on the tag itself, with no top-level authority, a never-cancelled concurrency
+    group and the selected tooling environment.
+
+    Parameters
+    ----------
+    name : str
+        Trusted repository-relative workflow name.
+    value : dict
+        Received YAML workflow object.
+
+    Returns
+    -------
+    list of WorkflowIssue
+        Every observed top-level violation.
+    """
+    reasons: list[WorkflowIssue] = []
+    group = _expression("github.workflow") + "-" + _expression("github.ref")
+    expected = {
+        "on": PACKAGE_TRIGGERS,
+        "permissions": {},
+        "concurrency": {"group": group, "cancel-in-progress": False},
+        "defaults": {"run": {"shell": "bash"}},
+        "env": _TOOLING_ENVIRONMENT,
+    }
+    if set(value) != {"name", "jobs", *expected}:
+        reasons.append(WorkflowIssue(name, "package_workflow_fields_not_selected"))
+    for field, selected in expected.items():
+        if value.get(field) != selected:
+            reasons.append(WorkflowIssue(name, f"package_workflow_{field}_not_selected"))
+    return reasons
+
+
+def check_package_jobs(name: str, jobs: dict[str, object]) -> list[WorkflowIssue]:
+    """Hold the package publication jobs to their exact contracts.
+
+    The build job carries no identity token. Only the publish job holds ``id-token: write``, runs in
+    the ``pypi`` environment and uploads exactly the manifest-verified files.
+
+    Parameters
+    ----------
+    name : str
+        Trusted repository-relative workflow name.
+    jobs : dict
+        Received YAML jobs object.
+
+    Returns
+    -------
+    list of WorkflowIssue
+        One located reason per job that differs from its contract.
+    """
+    return [
+        WorkflowIssue(name, job_id + "_job_contract_changed")
+        for job_id, job in PACKAGE_JOBS.items()
+        if jobs.get(job_id) != job
+    ]
 
 
 def check_ci_jobs(name: str, jobs: dict[str, object]) -> list[WorkflowIssue]:

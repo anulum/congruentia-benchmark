@@ -117,7 +117,7 @@ def test_valid_catalogue(catalogue: Catalogue) -> None:
     row = catalogue.row("beta-domain/timing-run/rights")
     assert row.text == 'Quote "as is"; line\nbreak.'
     assert row.source.line == 1
-    assert __version__ == "0.1.0.dev0"
+    assert __version__ == "0.1.0"
 
 
 def test_unknown_row(catalogue: Catalogue) -> None:

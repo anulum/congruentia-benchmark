@@ -15,10 +15,12 @@ import json
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 from typing import TextIO
 from urllib.parse import unquote, urlsplit
 
+from check_repository_metadata import LIFECYCLE
 from documentation_html import HtmlDocument, inspect_html
 from documentation_policy import (
     API_MODULES,
@@ -33,6 +35,74 @@ from documentation_policy import (
     _read,
     validate_documentation_configuration,
 )
+
+_HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
+_RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+_RELEASE_DATE = re.compile(r" - [0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
+    """Admit the changelog's release sections for the repository's lifecycle.
+
+    ``[Unreleased]`` always comes first and only once. Released sections are admitted only in the
+    ``release_or_deployment`` lifecycle, each as ``[X.Y.Z] - YYYY-MM-DD``, newest first, and none
+    newer than the package version.
+
+    Parameters
+    ----------
+    text : str
+        The changelog source.
+    package_version : str
+        The version in ``pyproject.toml``.
+    lifecycle : str
+        The repository's declared lifecycle.
+
+    Returns
+    -------
+    bool
+        Whether the section headings are admitted.
+    """
+    headings = _HEADING.findall(text)
+    if not headings or headings[0][0] != "Unreleased":
+        return False
+    released = headings[1:]
+    if not released:
+        return True
+    if lifecycle != "release_or_deployment":
+        return False
+    package = _RELEASED.match(package_version)
+    if package is None:
+        return False
+    versions: list[tuple[int, ...]] = []
+    for name, rest in released:
+        match = _RELEASED.fullmatch(name)
+        if match is None or not _RELEASE_DATE.fullmatch(rest):
+            return False
+        versions.append(tuple(int(part) for part in match.groups()))
+    ordered = all(newer > older for newer, older in zip(versions, versions[1:], strict=False))
+    return ordered and versions[0] <= tuple(int(part) for part in package.groups())
+
+
+def package_version(root: Path) -> str:
+    """Return the version ``pyproject.toml`` declares, or an empty string when none is readable.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+
+    Returns
+    -------
+    str
+        The declared package version, or ``""``.
+    """
+    try:
+        with (root / "pyproject.toml").open("rb") as stream:
+            project = tomllib.load(stream).get("project", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return ""
+    version = project.get("version") if isinstance(project, dict) else None
+    return version if isinstance(version, str) else ""
 
 
 def _tree(root: Path, relative: str, limit: int) -> tuple[list[str], list[DocumentationIssue]]:
@@ -257,8 +327,8 @@ def validate_documentation(root: Path) -> DocumentationReport:
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
         if UNSUPPORTED_CLAIM.search(doc.visible_text):
             reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
-        if name == "CHANGELOG.md" and (
-            "## [Unreleased]" not in text or re.search(r"(?m)^##\s+\[(?!Unreleased\])", text)
+        if name == "CHANGELOG.md" and not changelog_admitted(
+            text, package_version(root), LIFECYCLE
         ):
             reasons.append(DocumentationIssue(name, "release_not_selected"))
     for name in rendered:

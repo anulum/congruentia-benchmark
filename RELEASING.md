@@ -1,0 +1,43 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+CONGRUENTIA-BENCHMARK — repository foundation
+-->
+
+# Releasing
+
+The Python package is published from this repository to PyPI. A release is admitted only after the repository's release transition, the lifecycle `release_or_deployment` in `repository-domain.json`. Before it, every release surface refuses.
+
+## One version everywhere
+
+`pyproject.toml`, `src/congruentia_benchmark/__init__.py`, the newest released section of `CHANGELOG.md`, `CITATION.cff` and `.zenodo.json` declare the same version, and the tag is `v` followed by it. `tools/release_check.py version` refuses a mismatch and names the surface.
+
+## Steps
+
+1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. The hosted CI must be green on that commit.
+2. The owner creates the annotated tag `vX.Y.Z` on that commit and publishes the GitHub Release in the GitHub interface. Publishing starts the `Package publication` workflow (`release: published`).
+3. The build job requires the run's ref to be the tag, the tag to name the checked-out commit and that commit to be on `main`. It then runs `make dist`.
+4. The publish job waits for the owner's approval of the `pypi` environment, which admits only tags `v*`. It verifies the downloaded files against the manifest and uploads exactly those files with PyPI trusted publishing. The upload also sends PEP 740 attestations.
+5. Afterwards, compare the file digests PyPI reports with the build job's `SHA256SUMS`, and record the release.
+
+**Fallback.** A Release created by a workflow with the repository token starts no other workflow. Then dispatch `Package publication` by hand on the tag itself (choose the tag as the ref) and enter the same tag as the input. The build job refuses any other ref.
+
+## Reproducible artefacts
+
+`make dist` exports the Git index twice, at paths of different lengths. From each export it builds the source archive and the wheel with the locked offline toolchain and `SOURCE_DATE_EPOCH`. Both builds must be byte-identical, and `SHA256SUMS` records the result.
+
+`SOURCE_DATE_EPOCH` is set in one place, `tools/wheel_boundary.py`. `make dist` reads it through `tools/release_check.py source-date-epoch`, and the reproducible-build check imports it.
+
+## Recovery
+
+- A broken release is yanked on PyPI by the owner, with the reason. It stays available to exact pins.
+- A version number is never reused. A fix is a new version with its own changelog section and tag.
+- A failed publish job may be re-run in the same workflow run while the build job's artefacts are intact. Otherwise publish again through the fallback on the same tag.
+
+## Visibility
+
+The repository is public, so build provenance needs no settle window. If it were private at release time, it would have to be public at least 300 seconds before the publish run.

@@ -10,7 +10,9 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 # Changelog
 
-## [Unreleased] - 2026-12-03
+## [Unreleased]
+
+## [0.1.0] - 2026-12-05
 
 ### Added
 

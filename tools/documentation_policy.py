@@ -18,10 +18,10 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "b3932b6ad9fe88204e26312f7f782df8d700fc1d518b6d92de19b463fbe2699b",
+    "mkdocs.yml": "b9d56890f4472a82590bb5109ba959d2f0043162040fb8eac89e12a197b93496",
     "tools/documentation_hooks.py": "f22ed5c2c43b2f239393ed0b6c25f33c7f6015914c1c9561fd4378cf5fa1ec27",
-    "CITATION.cff": "ec309db2320996858b58b0ff87643ea074921dfa0606aff7cea13ea7f609fe95",
-    ".zenodo.json": "624a216e5db73859b5fce36f5050612f8424ef083af835d0e3f7a6efa7c8379c",
+    "CITATION.cff": "3cc5cc36a01d108abeeb265a34db6a1233a10d0be37a2981ffb82ca64337d094",
+    ".zenodo.json": "6c6c13d90af4aaed2f2f33c4ffe161d1110fef3fdc1b9579374e1d46389e1208",
 }
 ROOT_DOCUMENTS = frozenset(
     {
@@ -33,6 +33,7 @@ ROOT_DOCUMENTS = frozenset(
         "GOVERNANCE.md",
         "NOTICE.md",
         "README.md",
+        "RELEASING.md",
         "ROADMAP.md",
         "SECURITY.md",
         "SUPPORT.md",
@@ -53,6 +54,7 @@ RENDERED_ROOT_DOCUMENTS = frozenset(
 API_MODULES = frozenset(
     {
         "ci_shards",
+        "release_check",
         "shard_observations",
         "check_repository_metadata",
         "check_source_provenance",

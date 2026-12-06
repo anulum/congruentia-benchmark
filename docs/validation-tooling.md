@@ -232,6 +232,12 @@ a module.
 
 ::: shard_observations
 
+## Release gates
+
+A release is admitted only in the `release_or_deployment` lifecycle. `tools/release_check.py` requires one version in `pyproject.toml`, the package `__version__`, the newest released changelog section, `CITATION.cff`, `.zenodo.json` and the tag. It requires the run's ref to be the tag, the tag to name the checked-out commit on `main`, and the distribution to be exactly the source archive and the wheel named for the version. `make dist` builds both twice from two exports of the Git index and requires byte-identical results before it writes `SHA256SUMS`. The `Package publication` workflow holds its two jobs to exact contracts: only the publish job carries the identity token and the `pypi` environment, and it uploads exactly the files the manifest names. These checks do not establish PyPI's acceptance of an upload, which is verified after publication. See [Releasing](https://github.com/anulum/congruentia-benchmark/blob/main/RELEASING.md).
+
+::: release_check
+
 ## Workflow policy API
 
 Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected

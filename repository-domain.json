@@ -34,7 +34,7 @@
   "claims": [],
   "domain_runtime_dependencies": [],
   "evidence_maturity": "computational_prototype",
-  "lifecycle": "public_repository",
+  "lifecycle": "release_or_deployment",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
     "congruentia_benchmark.case.v1",

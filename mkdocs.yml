@@ -25,6 +25,7 @@ nav:
   - Validation tooling: validation-tooling.md
   - Command reference: api/command.md
   - Catalogue reference: api/catalogue.md
+  - Package description: package.md
   - Data and authority boundaries: THREAT_MODEL.md
   - Repository boundary: adr/0001-repository-boundary.md
   - Contribution and support:

@@ -21,7 +21,12 @@ from pathlib import Path
 import pytest
 
 from check_repository_inventory import inventory_operation, main
-from check_repository_metadata import CAPABILITIES, EVIDENCE_MATURITY, QUALIFIED_OWNED_SCHEMA_IDS
+from check_repository_metadata import (
+    CAPABILITIES,
+    EVIDENCE_MATURITY,
+    LIFECYCLE,
+    QUALIFIED_OWNED_SCHEMA_IDS,
+)
 from repository_policy import DIRECTORIES, PUBLIC_PATHS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +82,7 @@ def test_generation_is_acyclic_deterministic_and_independently_bound(candidate: 
     value = json.loads(first.read_bytes())
     assert value == {
         "repository_name": "CONGRUENTIA-BENCHMARK",
-        "lifecycle": "public_repository",
+        "lifecycle": LIFECYCLE,
         "evidence_maturity": EVIDENCE_MATURITY,
         "capabilities": json.loads(json.dumps(CAPABILITIES)),
         "claims": [],

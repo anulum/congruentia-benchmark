@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from check_documentation import main, validate_documentation
+from check_documentation import changelog_admitted, main, package_version, validate_documentation
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -33,6 +33,7 @@ def candidate(tmp_path: Path) -> Path:
     for path in [
         *SOURCE.glob("*.md"),
         SOURCE / "mkdocs.yml",
+        SOURCE / "pyproject.toml",
         SOURCE / "CITATION.cff",
         SOURCE / ".zenodo.json",
         SOURCE / "Makefile",
@@ -620,3 +621,49 @@ def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> N
     )
     assert built.returncode == 0, built.stdout + built.stderr
     assert _codes(candidate) == (0, set())
+
+
+@pytest.mark.parametrize(
+    ("text", "version", "lifecycle", "admitted"),
+    [
+        ("## [Unreleased]\n", "0.1.0", "public_repository", True),
+        ("## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", True),
+        (
+            "## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n",
+            "0.2.0.dev0",
+            "release_or_deployment",
+            True,
+        ),
+        ("## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n", "0.1.0", "public_repository", False),
+        ("## [0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
+        ("No release headings.\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.2.0] - 2026-12-06\n", "0.1.0", "release_or_deployment", False),
+        (
+            "## [Unreleased]\n## [0.1.0] - 2026-12-05\n## [0.2.0] - 2026-12-01\n",
+            "0.2.0",
+            "release_or_deployment",
+            False,
+        ),
+        ("## [Unreleased]\n## [0.1.0]\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [v0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-12-05\n", "", "release_or_deployment", False),
+    ],
+)
+def test_changelog_release_sections_follow_the_lifecycle(
+    text: str, version: str, lifecycle: str, admitted: bool
+) -> None:
+    """Admit released sections only after the release transition, newest first, none ahead."""
+    assert changelog_admitted(text, version, lifecycle) is admitted
+
+
+def test_package_version_is_read_or_empty(tmp_path: Path) -> None:
+    """Read the declared version, and report an absent or unreadable one as empty."""
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text("not = [toml")
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text('project = "text"\n')
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text("[project]\nversion = 1\n")
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "0.1.0"\n')
+    assert package_version(tmp_path) == "0.1.0"

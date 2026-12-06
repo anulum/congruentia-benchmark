@@ -33,13 +33,13 @@
   ],
   "claims": [],
   "evidence_maturity": "computational_prototype",
-  "lifecycle": "public_repository",
+  "lifecycle": "release_or_deployment",
   "qualified_owned_schema_ids": [
     "congruentia_benchmark.units_and_windows_catalogue.v1"
   ],
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "8d4160db0466f499375cd1915dc6950d19178d50ccaa04683ab29c2423cb60d0"
+    "sha256": "23ff9c3e8a45d44b4aae099b1d1079e8c2c22de5765e9793fdb5c4e58f60547d"
   }
 }
