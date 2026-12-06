@@ -15,6 +15,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 ### Added
 
 - The README shows the PyPI release with its badge and install command, and VALIDATION states the published release. After the release transition the documentation check admits exactly these release references: a link only when its whole value is the PyPI version badge, the PyPI project page or this repository's release tag of the declared version, and visible text only the two install commands, each as a whole command that names no other package, version, extra or source. Every other publication reference is still refused.
+- The README shows the OpenSSF Scorecard badge. It reads the result that the Scorecard workflow publishes from the main branch and links to that result in the Scorecard viewer.
 
 ### Changed
 

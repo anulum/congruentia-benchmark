@@ -21,6 +21,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![REUSE status](https://api.reuse.software/badge/github.com/anulum/congruentia-benchmark)](https://api.reuse.software/info/github.com/anulum/congruentia-benchmark)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17488/badge)](https://www.bestpractices.dev/projects/17488)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/anulum/congruentia-benchmark/badge)](https://scorecard.dev/viewer/?uri=github.com/anulum/congruentia-benchmark)
 
 Congruentia Benchmark is being built to compare scientific models across domains without forcing one metric on all of them, and to measure how well a model knows the limits of its own validity. It covers:
 
