@@ -19,7 +19,14 @@ from pathlib import Path
 
 import pytest
 
-from check_documentation import changelog_admitted, main, package_version, validate_documentation
+from check_documentation import (
+    changelog_admitted,
+    main,
+    package_version,
+    unsupported_claim,
+    unsupported_link,
+    validate_documentation,
+)
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -291,11 +298,24 @@ def test_valid_local_or_external_link_syntax_is_not_external_availability(
         ("<!-- user/terminal-example -->", "private_or_provenance_text_visible"),
         ("RWARCH-01", "private_or_provenance_text_visible"),
         ("10.99999/example", "unsupported_publication_claim"),
-        ("pip install congruentia-benchmark", "unsupported_publication_claim"),
         ("congruentia-benchmark validate", "unsupported_publication_claim"),
         ("congruentia-benchmark score", "unsupported_publication_claim"),
         ("CONGRUENTIA-BENCHMARK SYNTHESISE", "unsupported_publication_claim"),
-        ("uv pip install congruentia-benchmark", "unsupported_publication_claim"),
+        ("pip install congruentia_benchmark", "unsupported_publication_claim"),
+        (
+            "https://github.com/anulum/congruentia-benchmark/releases/tag/v9.9.9",
+            "unsupported_publication_claim",
+        ),
+        (
+            '<img src="https://img.shields.io/pypi/v/other-package">',
+            "unsupported_publication_claim",
+        ),
+        ("pip install congruentia-benchmark==9.9.9", "unsupported_publication_claim"),
+        ("https://pypi.org/project/congruentia-benchmark/", "unsupported_publication_claim"),
+        (
+            "[notes](https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0-rc1)",
+            "unsupported_publication_claim",
+        ),
         ("https://pypi.org/project/congruentia_benchmark", "unsupported_publication_claim"),
         ("https://pypi.org/project/congruentia-benchmark", "unsupported_publication_claim"),
         ("congruentia-benchmark synthesise", "unsupported_publication_claim"),
@@ -667,3 +687,100 @@ def test_package_version_is_read_or_empty(tmp_path: Path) -> None:
     assert package_version(tmp_path) == ""
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "0.1.0"\n')
     assert package_version(tmp_path) == "0.1.0"
+
+
+RELEASE_LINKS_ADMITTED = (
+    "https://img.shields.io/pypi/v/congruentia-benchmark",
+    "https://pypi.org/project/congruentia-benchmark/",
+    "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0",
+)
+RELEASE_COMMANDS_ADMITTED = (
+    "pip install congruentia-benchmark",
+    "uv pip install congruentia-benchmark",
+)
+
+
+@pytest.mark.parametrize("value", RELEASE_LINKS_ADMITTED)
+def test_release_links_are_admitted_only_as_links_after_the_release_transition(value: str) -> None:
+    """Admit the exact release links of the declared version only as links in the release lifecycle."""
+    assert not unsupported_link(value, "release_or_deployment", "0.1.0")
+    assert unsupported_link(value, "public_repository", "0.1.0")
+    assert unsupported_link(value, "release_or_deployment", "")
+    assert unsupported_claim(value, "release_or_deployment", "0.1.0")
+
+
+@pytest.mark.parametrize("text", RELEASE_COMMANDS_ADMITTED)
+def test_install_commands_are_admitted_only_after_the_release_transition(text: str) -> None:
+    """Admit the whole install commands in visible text only in the release lifecycle."""
+    assert not unsupported_claim(text, "release_or_deployment", "0.1.0")
+    assert unsupported_claim(text, "public_repository", "0.1.0")
+    assert unsupported_claim(text, "release_or_deployment", "")
+
+
+RELEASE_LINK_BYPASSES = (
+    "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0-rc1",
+    "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0.post1",
+    "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.01",
+    "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0+local",
+    "https://github.com/other-org/other-repo/releases/tag/v0.1.0",
+    "https://img.shields.io/pypi/v/congruentia-benchmark-other",
+    "https://img.shields.io/pypi/v/congruentia-benchmark/9.9.9",
+    "https://pypi.org/project/congruentia-benchmark/9.9.9/",
+    "https://pypi.org/project/congruentia-benchmark/?x=1",
+    "https://pypi.org/project/congruentia-benchmark/#history",
+    "https://pypi.org/project/congruentia-benchmark/)/9.9.9",
+    "https://pypi.org/project/congruentia-benchmark",
+    "http://pypi.org/project/congruentia-benchmark/",
+    " https://pypi.org/project/congruentia-benchmark/",
+    "git+https://pypi.org/project/congruentia-benchmark/",
+    "https://evil.example/pypi.org/project/congruentia-benchmark/",
+    "https://evil.example/img.shields.io/pypi/v/congruentia-benchmark",
+)
+
+
+@pytest.mark.parametrize("value", RELEASE_LINK_BYPASSES)
+def test_a_near_release_link_is_refused_after_the_release_transition(value: str) -> None:
+    """Refuse a link that is not exactly a release link: another name, version, path, query or host."""
+    assert unsupported_link(value, "release_or_deployment", "0.1.0")
+
+
+RELEASE_COMMAND_BYPASSES = (
+    "pip install congruentia-benchmark-other",
+    "pip install congruentia-benchmark.post1",
+    "pip install congruentia-benchmark/",
+    "pip install congruentia-benchmark*",
+    "pip install congruentia-benchmark==9.9.9",
+    "pip install congruentia-benchmark ==9.9.9",
+    "pip install congruentia-benchmark>=9.9.9",
+    "pip install congruentia-benchmark>9",
+    "pip install congruentia-benchmark<9",
+    "pip install congruentia-benchmark~=9.9",
+    "pip install congruentia-benchmark!=0.1.0",
+    "pip install congruentia-benchmark (>=9.9)",
+    "pip install congruentia-benchmark[extra]",
+    "pip install congruentia-benchmark @ git+https://evil.example/x",
+    "xpip install congruentia-benchmark",
+    "PIP INSTALL congruentia-benchmark",
+)
+
+
+@pytest.mark.parametrize("text", RELEASE_COMMAND_BYPASSES)
+def test_a_near_install_command_is_refused_after_the_release_transition(text: str) -> None:
+    """Refuse a command that names another package, version, extra or source."""
+    assert unsupported_claim(text, "release_or_deployment", "0.1.0")
+
+
+def test_install_commands_are_admitted_inside_prose() -> None:
+    """Admit whole commands followed by punctuation, a closing bracket or the next sentence."""
+    prose = (
+        "Run pip install congruentia-benchmark. Or (uv pip install congruentia-benchmark), then "
+        "pip install congruentia-benchmark congruentia-benchmark catalogue verify --help"
+    )
+    assert not unsupported_claim(prose, "release_or_deployment", "0.1.0")
+
+
+def test_a_release_tag_of_another_version_is_refused() -> None:
+    """Refuse a release tag that is not the declared version, even after the release transition."""
+    other = "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.2.0"
+    assert unsupported_link(other, "release_or_deployment", "0.1.0")
+    assert not unsupported_link(other, "release_or_deployment", "0.2.0")

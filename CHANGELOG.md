@@ -12,6 +12,10 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ## [Unreleased]
 
+### Added
+
+- The README shows the PyPI release with its badge and install command, and VALIDATION states the published release. After the release transition the documentation check admits exactly these release references: a link only when its whole value is the PyPI version badge, the PyPI project page or this repository's release tag of the declared version, and visible text only the two install commands, each as a whole command that names no other package, version, extra or source. Every other publication reference is still refused.
+
 ### Changed
 
 - Each test shard's observations open with the interpreter profile: the optimisation level, pytest's assertion mode, the Python and pytest versions and the loaded plugins. The combine job refuses a missing, malformed, optimised, non-rewriting or disagreeing profile and states the common profile with the result. pytest turns its warning about an optimised interpreter into an error, so an optimised run refuses before any test.

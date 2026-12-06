@@ -15,6 +15,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 # Congruentia Benchmark
 
 [![Repository correctness](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/congruentia-benchmark)](https://pypi.org/project/congruentia-benchmark/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-anulum-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anulum)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
@@ -79,6 +80,17 @@ Repository controls inspect:
 - preflight orchestration.
 
 Metadata declares computational-prototype maturity with one implemented capability, the units-and-windows catalogue verifier, and an empty claim inventory.
+
+## Install
+
+The catalogue verifier is published on PyPI as release 0.1.0 ([release notes](https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0)). It needs Python 3.13.16 or a later 3.13 release:
+
+```bash
+pip install congruentia-benchmark
+congruentia-benchmark catalogue verify --help
+```
+
+Each published file carries a PEP 740 attestation from this repository's publication workflow.
 
 ## Units-and-windows catalogue
 

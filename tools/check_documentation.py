@@ -26,6 +26,9 @@ from documentation_policy import (
     API_MODULES,
     FORBIDDEN_TEXT,
     PRIVATE_PARTS,
+    RELEASE_COMMANDS,
+    RELEASE_LINKS,
+    RELEASE_TAG_URL_PREFIX,
     RENDERED_ROOT_DOCUMENTS,
     ROOT_DOCUMENTS,
     UNSUPPORTED_CLAIM,
@@ -81,6 +84,68 @@ def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
         versions.append(tuple(int(part) for part in match.groups()))
     ordered = all(newer > older for newer, older in zip(versions, versions[1:], strict=False))
     return ordered and versions[0] <= tuple(int(part) for part in package.groups())
+
+
+# A whole install command: it starts the text or follows whitespace, an opening bracket or a quote, and
+# it ends the text or is followed by whitespace, a closing bracket, a quote or sentence punctuation that
+# itself ends the text or precedes whitespace. It may not go on, even after whitespace or an opening
+# parenthesis, into a version specifier, an extra or a direct reference.
+RELEASE_COMMAND = re.compile(
+    r"(?<![^\s(`'\"])(?:"
+    + "|".join(re.escape(command) for command in sorted(RELEASE_COMMANDS, key=len, reverse=True))
+    + r")(?=\Z|[\s)`'\"]|[.,;:!?](?:\Z|\s))(?!\s*\(?\s*[@<>=!~\[])"
+)
+
+
+def unsupported_claim(text: str, lifecycle: str, version: str) -> bool:
+    """Report an unsupported publication claim in visible text.
+
+    Parameters
+    ----------
+    text : str
+        Visible text of a document.
+    lifecycle : str
+        The repository's declared lifecycle.
+    version : str
+        The declared package version.
+
+    Returns
+    -------
+    bool
+        True when the text carries a claim the repository does not support. In the
+        ``release_or_deployment`` lifecycle, with a declared version, each whole install command
+        in ``RELEASE_COMMANDS`` is admitted first; release links are admitted only as links.
+        Every other form is still refused.
+    """
+    if lifecycle == "release_or_deployment" and version:
+        text = RELEASE_COMMAND.sub(" ", text)
+    return UNSUPPORTED_CLAIM.search(text) is not None
+
+
+def unsupported_link(value: str, lifecycle: str, version: str) -> bool:
+    """Report an unsupported publication claim in one document link.
+
+    Parameters
+    ----------
+    value : str
+        One href or src value of a document.
+    lifecycle : str
+        The repository's declared lifecycle.
+    version : str
+        The declared package version.
+
+    Returns
+    -------
+    bool
+        True when the link carries a claim the repository does not support. In the
+        ``release_or_deployment`` lifecycle, with a declared version, a link whose whole value is
+        one of ``RELEASE_LINKS`` or this repository's release tag of that version is admitted.
+        Every other link is checked like text.
+    """
+    admitted = (*RELEASE_LINKS, RELEASE_TAG_URL_PREFIX + "v" + version)
+    if lifecycle == "release_or_deployment" and version and value in admitted:
+        return False
+    return UNSUPPORTED_CLAIM.search(value) is not None
 
 
 def package_version(root: Path) -> str:
@@ -214,9 +279,10 @@ def _link_issues(
     root: Path, name: str, document: HtmlDocument, anchors: dict[Path, frozenset[str]]
 ) -> list[DocumentationIssue]:
     reasons: list[DocumentationIssue] = []
+    version = package_version(root)
     for index, value in enumerate(document.links):
         location = name + ":link[" + str(index) + "]"
-        if UNSUPPORTED_CLAIM.search(value):
+        if unsupported_link(value, LIFECYCLE, version):
             reasons.append(DocumentationIssue(location, "unsupported_publication_claim"))
         try:
             link = urlsplit(value)
@@ -325,7 +391,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
             reasons.append(DocumentationIssue(name, "document_content_empty"))
         if FORBIDDEN_TEXT.search(doc.visible_text) or FORBIDDEN_TEXT.search(_without_header(text)):
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-        if UNSUPPORTED_CLAIM.search(doc.visible_text):
+        if unsupported_claim(doc.visible_text, LIFECYCLE, package_version(root)):
             reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
         if name == "CHANGELOG.md" and not changelog_admitted(
             text, package_version(root), LIFECYCLE
@@ -353,7 +419,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 html[name] = inspect_html(text)
                 if FORBIDDEN_TEXT.search(html[name].visible_text):
                     reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-                if UNSUPPORTED_CLAIM.search(html[name].visible_text):
+                if unsupported_claim(html[name].visible_text, LIFECYCLE, package_version(root)):
                     reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
     if not html:
         reasons.append(DocumentationIssue(".tool-cache/site", "rendered_html_unavailable", 3))

@@ -89,8 +89,9 @@ FORBIDDEN_TEXT = re.compile(
     r"\b(?:codex|claude|openai|chatgpt|gemini)\b|\b(?:INFRA-|RWARCH-\d+\b)",
     re.IGNORECASE,
 )
-# The public README carries exactly three static support badges with live targets:
-# GitHub Sponsors, Buy Me a Coffee and the AGPL licence. Any other shields image is refused.
+# The public README carries three static support badges with live targets: GitHub Sponsors,
+# Buy Me a Coffee and the AGPL licence. After the release transition the PyPI version badge in
+# RELEASE_LINKS joins them. Any other shields image is refused.
 UNSUPPORTED_CLAIM = re.compile(
     r"10\.\d{4,9}/|doi\.org/|"
     r"img\.shields\.io/(?!badge/(?:"
@@ -102,6 +103,18 @@ UNSUPPORTED_CLAIM = re.compile(
     r"congruentia-benchmark\s+(?:validate|score|synthesise)\b",
     re.IGNORECASE,
 )
+
+# After the release transition (lifecycle release_or_deployment) exactly these release references are
+# admitted. A link (href or src) is admitted only when its whole value is one of RELEASE_LINKS or this
+# repository's release tag of the declared package version (RELEASE_TAG_URL_PREFIX plus ``v`` and the
+# version). Visible text admits only the install commands in RELEASE_COMMANDS, each as a whole command
+# that names no other package, version, extra or source. Every other form stays refused.
+RELEASE_LINKS = (
+    "https://img.shields.io/pypi/v/congruentia-benchmark",
+    "https://pypi.org/project/congruentia-benchmark/",
+)
+RELEASE_TAG_URL_PREFIX = "https://github.com/anulum/congruentia-benchmark/releases/tag/"
+RELEASE_COMMANDS = ("uv pip install congruentia-benchmark", "pip install congruentia-benchmark")
 
 
 @dataclass(frozen=True)

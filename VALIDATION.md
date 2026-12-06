@@ -53,6 +53,10 @@ The first implemented capability is the catalogue verifier, `congruentia_benchma
 - **Partial preflight:** records omitted checks as not run and never clears whole-repository acceptance.
 - **Public CI:** runs on public material only.
 
+## Release
+
+Release 0.1.0 is published on PyPI. Its build job requires two byte-identical builds of the wheel and the source archive before it writes the manifest, and each published file carries a PEP 740 attestation from this repository's publication workflow. The release steps are in the repository's RELEASING.md.
+
 ## Evidence limits
 
 - **Comparisons.** A report compares models only within the windows its cases declare.
@@ -60,5 +64,5 @@ The first implemented capability is the catalogue verifier, `congruentia_benchma
 
 **The maintained repository controls do not establish:**
 - domain correctness;
-- a release or DOI;
+- a DOI;
 - hosted acceptance.
