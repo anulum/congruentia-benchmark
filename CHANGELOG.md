@@ -12,6 +12,10 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ## [Unreleased]
 
+### Changed
+
+- Each test shard's observations open with the interpreter profile: the optimisation level, pytest's assertion mode, the Python and pytest versions and the loaded plugins. The combine job refuses a missing, malformed, optimised, non-rewriting or disagreeing profile and states the common profile with the result. pytest turns its warning about an optimised interpreter into an error, so an optimised run refuses before any test.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
