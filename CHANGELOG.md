@@ -12,6 +12,16 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ## [Unreleased]
 
+### Added
+
+- The README shows the repository's concept DOI badge and says that each release is archived on Zenodo; the concept DOI always resolves to the newest archived release. CITATION.cff declares that DOI, and RELEASING.md says it does not change with a release. VALIDATION's limits no longer name a DOI. The documentation check admits exactly the badge image and its doi.org target, each as a whole link value and only while CITATION.cff declares that DOI; every other DOI or doi.org reference, in a link or in visible text, is still refused.
+
+### Fixed
+
+- The README's non-claims still listed a released package, although the package is published on PyPI and the README shows its badge; they now list only a hosted service.
+- The documentation check's rendered-site pass now uses the package version and the DOI the repository declares. It read them from the rendered site, where neither is declared, so an admitted release or DOI link on a documentation page would have been refused in its rendered HTML.
+- The release check reads .zenodo.json strictly, refusing duplicate members, non-finite numbers and unbounded nesting, as it reads the repository descriptor. The metadata check opens each input beneath the root without following a link in any component, so a linked schemas directory is refused.
+
 ## [0.1.1] - 2026-12-06
 
 ### Added

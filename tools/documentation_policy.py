@@ -20,7 +20,7 @@ MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
     "mkdocs.yml": "b9d56890f4472a82590bb5109ba959d2f0043162040fb8eac89e12a197b93496",
     "tools/documentation_hooks.py": "f22ed5c2c43b2f239393ed0b6c25f33c7f6015914c1c9561fd4378cf5fa1ec27",
-    "CITATION.cff": "20e3ec9afa499108411b3c6d98422955a7b6c83943dcbb6ccf20a66ce6fe0c5c",
+    "CITATION.cff": "e6c0d0d5ba0c55415dd4295a447fa7948dad1cb65be5b9baeacc1c9314035a6d",
     ".zenodo.json": "2dac081e085dfa3d9f078e735ae631f6c566f358f508468f629a22f50c8c261b",
 }
 ROOT_DOCUMENTS = frozenset(
@@ -115,6 +115,16 @@ RELEASE_LINKS = (
 )
 RELEASE_TAG_URL_PREFIX = "https://github.com/anulum/congruentia-benchmark/releases/tag/"
 RELEASE_COMMANDS = ("uv pip install congruentia-benchmark", "pip install congruentia-benchmark")
+
+# The repository's Zenodo concept DOI, which always resolves to its newest archived release. Once
+# CITATION.cff declares it (``doi:`` followed by CONCEPT_DOI), a link (href or src) whose whole value
+# is one of DOI_LINKS is admitted: the README's DOI badge image and its doi.org target. Every other
+# DOI or doi.org reference, in a link or in visible text, stays refused.
+CONCEPT_DOI = "10.5281/zenodo.24906553"
+DOI_LINKS = (
+    "https://zenodo.org/badge/DOI/" + CONCEPT_DOI + ".svg",
+    "https://doi.org/" + CONCEPT_DOI,
+)
 
 
 @dataclass(frozen=True)

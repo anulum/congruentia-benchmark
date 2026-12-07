@@ -22,6 +22,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 [![REUSE status](https://api.reuse.software/badge/github.com/anulum/congruentia-benchmark)](https://api.reuse.software/info/github.com/anulum/congruentia-benchmark)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17488/badge)](https://www.bestpractices.dev/projects/17488)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/anulum/congruentia-benchmark/badge)](https://scorecard.dev/viewer/?uri=github.com/anulum/congruentia-benchmark)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24906553.svg)](https://doi.org/10.5281/zenodo.24906553)
 
 Congruentia Benchmark is being built to compare scientific models across domains without forcing one metric on all of them, and to measure how well a model knows the limits of its own validity. It covers:
 
@@ -109,10 +110,10 @@ Of the planned record schemas, only the units-and-windows catalogue schema is qu
 
 ## Documentation and support
 
-Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff).
+Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
-- a hosted service, released package or DOI;
+- a hosted service;
 - a public CI status;
 - a benchmark result, a leaderboard or a synthesis.
 

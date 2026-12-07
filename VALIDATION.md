@@ -64,5 +64,4 @@ The package is published on PyPI. Each release's build job requires two byte-ide
 
 **The maintained repository controls do not establish:**
 - domain correctness;
-- a DOI;
 - hosted acceptance.

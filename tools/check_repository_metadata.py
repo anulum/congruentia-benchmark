@@ -332,10 +332,24 @@ def _schema_bytes() -> bytes:
     return (json.dumps(repository_schema(), sort_keys=True, indent=2) + "\n").encode("utf-8")
 
 
+def _open_beneath(root: Path, relative: str, flags: int) -> int:
+    """Open a fixed relative path beneath ``root`` without following a link in any component."""
+    *parents, name = relative.split("/")
+    directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for part in parents:
+            child = os.open(part, flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        return os.open(name, flags, dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
 def _read(root: Path, relative: str, invalid_exit: int) -> bytes | Issue:
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     try:
-        descriptor = os.open(root / relative, flags)
+        descriptor = _open_beneath(root, relative, flags)
         try:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 return Issue(relative, "input_not_regular", invalid_exit)

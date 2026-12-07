@@ -25,6 +25,8 @@ from check_repository_metadata import LIFECYCLE
 from documentation_html import HtmlDocument, inspect_html
 from documentation_policy import (
     API_MODULES,
+    CONCEPT_DOI,
+    DOI_LINKS,
     FORBIDDEN_TEXT,
     PRIVATE_PARTS,
     RELEASE_COMMANDS,
@@ -43,6 +45,7 @@ from documentation_policy import (
 _HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
 _RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _RELEASE_DATE = re.compile(r" - [0-9]{4}-[0-9]{2}-[0-9]{2}")
+_CITATION_DOI = re.compile(r"(?m)^doi: (\S+)$")
 
 
 def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
@@ -127,7 +130,7 @@ def unsupported_claim(text: str, lifecycle: str, version: str) -> bool:
     return UNSUPPORTED_CLAIM.search(text) is not None
 
 
-def unsupported_link(value: str, lifecycle: str, version: str) -> bool:
+def unsupported_link(value: str, lifecycle: str, version: str, *, declared: bool = False) -> bool:
     """Report an unsupported publication claim in one document link.
 
     Parameters
@@ -138,6 +141,8 @@ def unsupported_link(value: str, lifecycle: str, version: str) -> bool:
         The repository's declared lifecycle.
     version : str
         The declared package version.
+    declared : bool
+        Whether ``CITATION.cff`` declares the repository's concept DOI.
 
     Returns
     -------
@@ -145,12 +150,36 @@ def unsupported_link(value: str, lifecycle: str, version: str) -> bool:
         True when the link carries a claim the repository does not support. In the
         ``release_or_deployment`` lifecycle, with a declared version, a link whose whole value is
         one of ``RELEASE_LINKS`` or this repository's release tag of that version is admitted.
-        Every other link is checked like text.
+        While the concept DOI is declared, a link whose whole value is one of ``DOI_LINKS`` is
+        admitted. Every other link is checked like text.
     """
+    if declared and value in DOI_LINKS:
+        return False
     admitted = (*RELEASE_LINKS, RELEASE_TAG_URL_PREFIX + "v" + version)
     if lifecycle == "release_or_deployment" and version and value in admitted:
         return False
     return UNSUPPORTED_CLAIM.search(value) is not None
+
+
+def doi_declared(root: Path) -> bool:
+    """Report whether ``CITATION.cff`` declares exactly the repository's concept DOI.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+
+    Returns
+    -------
+    bool
+        True only when the citation metadata is readable and its one ``doi`` field is
+        ``CONCEPT_DOI``.
+    """
+    try:
+        text = (root / "CITATION.cff").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return _CITATION_DOI.findall(text) == [CONCEPT_DOI]
 
 
 def package_version(root: Path) -> str:
@@ -281,13 +310,17 @@ def _api_anchors(root: Path, module: str) -> frozenset[str] | DocumentationIssue
 
 
 def _link_issues(
-    root: Path, name: str, document: HtmlDocument, anchors: dict[Path, frozenset[str]]
+    root: Path,
+    name: str,
+    document: HtmlDocument,
+    anchors: dict[Path, frozenset[str]],
+    version: str,
+    declared: bool,
 ) -> list[DocumentationIssue]:
     reasons: list[DocumentationIssue] = []
-    version = package_version(root)
     for index, value in enumerate(document.links):
         location = name + ":link[" + str(index) + "]"
-        if unsupported_link(value, LIFECYCLE, version):
+        if unsupported_link(value, LIFECYCLE, version, declared=declared):
             reasons.append(DocumentationIssue(location, "unsupported_publication_claim"))
         try:
             link = urlsplit(value)
@@ -359,6 +392,8 @@ def validate_documentation(root: Path) -> DocumentationReport:
     if configuration.exit_code:
         return DocumentationReport(configuration.reasons)
     root = Path(os.path.abspath(root))
+    version = package_version(root)
+    declared = doi_declared(root)
     reasons: list[DocumentationIssue] = []
     try:
         import markdown
@@ -396,11 +431,9 @@ def validate_documentation(root: Path) -> DocumentationReport:
             reasons.append(DocumentationIssue(name, "document_content_empty"))
         if FORBIDDEN_TEXT.search(doc.visible_text) or FORBIDDEN_TEXT.search(_without_header(text)):
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-        if unsupported_claim(doc.visible_text, LIFECYCLE, package_version(root)):
+        if unsupported_claim(doc.visible_text, LIFECYCLE, version):
             reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
-        if name == "CHANGELOG.md" and not changelog_admitted(
-            text, package_version(root), LIFECYCLE
-        ):
+        if name == "CHANGELOG.md" and not changelog_admitted(text, version, LIFECYCLE):
             reasons.append(DocumentationIssue(name, "release_not_selected"))
     for name in rendered:
         relative = Path(name).relative_to(".tool-cache/site")
@@ -424,14 +457,14 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 html[name] = inspect_html(text)
                 if FORBIDDEN_TEXT.search(html[name].visible_text):
                     reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-                if unsupported_claim(html[name].visible_text, LIFECYCLE, package_version(root)):
+                if unsupported_claim(html[name].visible_text, LIFECYCLE, version):
                     reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
     if not html:
         reasons.append(DocumentationIssue(".tool-cache/site", "rendered_html_unavailable", 3))
     source_anchors = {root / name: doc.anchors for name, doc in documents.items()}
     site_anchors = {root / name: doc.anchors for name, doc in html.items()}
     for name, doc in documents.items():
-        reasons.extend(_link_issues(root, name, doc, source_anchors))
+        reasons.extend(_link_issues(root, name, doc, source_anchors, version, declared))
         directives = [
             fragment.removeprefix(":::").strip()
             for fragment, pre in doc.text
@@ -474,7 +507,14 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 reasons.append(DocumentationIssue(name, "rendered_text_differs"))
     for name, doc in html.items():
         reasons.extend(
-            _link_issues(site, str(Path(name).relative_to(".tool-cache/site")), doc, site_anchors)
+            _link_issues(
+                site,
+                str(Path(name).relative_to(".tool-cache/site")),
+                doc,
+                site_anchors,
+                version,
+                declared,
+            )
         )
     required_text = {
         "README.md": "There is no validate, score or synthesise command, no registered case or report format, and no benchmark result or synthesis.",

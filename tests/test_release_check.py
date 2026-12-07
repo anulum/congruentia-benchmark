@@ -569,3 +569,20 @@ def test_preflight_refuses_a_version_split(tmp_path: Path) -> None:
     zenodo.write_text(zenodo.read_text().replace('"version": "', '"version": "9'))
     result = run_check(tmp_path, "release-version")
     assert (result.status, result.exit_code, result.code) == ("refused", 2, "check_failed")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"version": "0.0.1", "version": "0.0.1"}',
+        '{"version": "0.0.1", "size": NaN}',
+        '{"version": "0.0.1", "size": -Infinity}',
+        "[" * 100_000 + "]" * 100_000,
+    ],
+)
+def test_the_zenodo_metadata_is_read_strictly(release: Path, text: str) -> None:
+    """Refuse duplicate members, non-finite numbers and unbounded nesting in .zenodo.json."""
+    (release / ".zenodo.json").write_text(text)
+    with pytest.raises(ReleaseRefusal) as refused:
+        declared_versions(release)
+    assert (refused.value.path, refused.value.code) == (".zenodo.json", "zenodo_not_json")

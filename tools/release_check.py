@@ -178,8 +178,10 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     changelog = _changelog_version(_text(root, "CHANGELOG.md"))
     citation = re.findall(r"(?m)^version: (\S+)$", _text(root, "CITATION.cff"))
     try:
-        zenodo = json.loads(_text(root, ".zenodo.json"))
-    except ValueError as error:
+        zenodo = json.loads(
+            _text(root, ".zenodo.json"), object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
+    except (ValueError, RecursionError) as error:
         raise ReleaseRefusal(".zenodo.json", "zenodo_not_json") from error
     version = project.get("version") if isinstance(project, dict) else None
     return {
