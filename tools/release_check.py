@@ -74,7 +74,23 @@ def _admitted(root: Path) -> Path:
     return admitted
 
 
-def _read_bytes(path: Path, name: str, unavailable: str = "input_unavailable") -> bytes:
+def read_input(path: Path, name: str, unavailable: str = "input_unavailable") -> bytes:
+    """Read one bounded input as a regular file, never through a link.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The input file.
+    name : str
+        Fixed input name for a refusal.
+    unavailable : str
+        The diagnostic for an input that cannot be read.
+
+    Returns
+    -------
+    bytes
+        At most ``MAX_INPUT_BYTES`` bytes.
+    """
     try:
         descriptor = os.open(path, READ_FLAGS)
         try:
@@ -97,7 +113,7 @@ def _read_bytes(path: Path, name: str, unavailable: str = "input_unavailable") -
 
 def _text(root: Path, name: str) -> str:
     try:
-        return _read_bytes(root / name, name).decode("utf-8")
+        return read_input(root / name, name).decode("utf-8")
     except UnicodeDecodeError as error:
         raise ReleaseRefusal(name, "input_not_utf8") from error
 
@@ -351,6 +367,32 @@ def write_manifest(root: Path, dist: Path, output: Path) -> list[str]:
     return lines
 
 
+def read_manifest(manifest: Path) -> dict[str, str]:
+    """Read a ``SHA256SUMS`` manifest: one SHA-256 and one file name per line, each name once.
+
+    Parameters
+    ----------
+    manifest : pathlib.Path
+        The build job's ``SHA256SUMS``.
+
+    Returns
+    -------
+    dict of str to str
+        The recorded SHA-256 per file name.
+    """
+    try:
+        text = read_input(manifest, "manifest", "manifest_unavailable").decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ReleaseRefusal("manifest", "manifest_unavailable", 3) from error
+    recorded: dict[str, str] = {}
+    for line in text.splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+        if match is None or match.group(2) in recorded:
+            raise ReleaseRefusal("manifest", "manifest_malformed")
+        recorded[match.group(2)] = match.group(1)
+    return recorded
+
+
 def verify_manifest(dist: Path, manifest: Path) -> list[str]:
     """Require the distribution to equal its manifest, file for file and digest for digest.
 
@@ -366,16 +408,7 @@ def verify_manifest(dist: Path, manifest: Path) -> list[str]:
     list of str
         The verified file names.
     """
-    try:
-        text = _read_bytes(manifest, "manifest", "manifest_unavailable").decode("utf-8")
-    except UnicodeDecodeError as error:
-        raise ReleaseRefusal("manifest", "manifest_unavailable", 3) from error
-    recorded: dict[str, str] = {}
-    for line in text.splitlines():
-        match = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
-        if match is None or match.group(2) in recorded:
-            raise ReleaseRefusal("manifest", "manifest_malformed")
-        recorded[match.group(2)] = match.group(1)
+    recorded = read_manifest(manifest)
     if _digests(dist) != recorded:
         raise ReleaseRefusal("dist", "distribution_differs_from_manifest")
     return sorted(recorded)

@@ -85,6 +85,7 @@ jobs:
         path: |-
           .tool-cache/release/dist/
           .tool-cache/release/manifest/
+          .tool-cache/release/assets/
         if-no-files-found: error
         retention-days: 30
         include-hidden-files: true

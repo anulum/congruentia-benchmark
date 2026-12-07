@@ -23,6 +23,7 @@ The Python package is published from this repository to PyPI. A release is admit
 3. The build job requires the run's ref to be an annotated tag that names the checked-out commit, the tracked files to be unchanged from that commit and that commit to be on `main`. It then runs `make dist`.
 4. The publish job waits for the owner's approval of the `pypi` environment, which admits only tags `v*`. It verifies the downloaded files against the manifest and uploads exactly those files with PyPI trusted publishing. The upload also sends PEP 740 attestations.
 5. Afterwards, compare the file digests PyPI reports with the build job's `SHA256SUMS`, and record the release. Zenodo archives the published release through its GitHub integration and assigns the version a DOI under the repository's concept DOI; record both DOIs. The README's DOI badge and the `doi` field of `CITATION.cff` carry the concept DOI, which always resolves to the newest archived release, so they do not change with a release.
+6. Attach the release assets to the GitHub Release (see below), after checking each one.
 
 **Fallback.** A Release created by a workflow with the repository token starts no other workflow. Then dispatch `Package publication` by hand on the tag itself (choose the tag as the ref) and enter the same tag as the input. The build job refuses any other ref.
 
@@ -31,6 +32,15 @@ The Python package is published from this repository to PyPI. A release is admit
 `make dist` refuses to start when `.tool-cache/release` already exists, so no earlier build can mix into a release; remove that directory yourself before building again locally. It exports the Git index twice, at paths of different lengths, and moves every file time of the second export. From each export it builds the source archive and the wheel with the locked offline toolchain and `SOURCE_DATE_EPOCH`. Both builds must be byte-identical, and `SHA256SUMS` records the result. Finally `tools/wheel_boundary.py --dist` installs the built wheel, and a wheel rebuilt from the unpacked source archive, each outside the checkout, and runs every boundary case on both; its report is `.tool-cache/release/boundary.json`.
 
 `SOURCE_DATE_EPOCH` is set in one place, `tools/wheel_boundary.py`. `make dist` reads it through `tools/release_check.py source-date-epoch`, and the reproducible-build check imports it.
+
+## Release assets
+
+Every release carries these assets on its GitHub Release:
+- `congruentia_benchmark-X.Y.Z.cdx.json`, the package SBOM. The build job writes it with `make dist` and hands it over with the distribution and manifest. Before it is attached, `tools/release_assets.py sbom` run on the published files at the tag must write the same bytes.
+- `<file>.provenance.json` for each published file: the PEP 740 provenance PyPI serves at `https://pypi.org/integrity/congruentia-benchmark/X.Y.Z/<file>/provenance`. Before it is attached, `tools/release_assets.py provenance` must pass on the published files and these bundles.
+- `SHA256SUMS`, the manifest of the published files.
+
+The release notes carry the list of files that do not yet meet the repository's requirements. Assets are added to a published release only; a published file or tag is never replaced. A release published before an asset existed gets that asset the same way, built by the current tool from the release's own tag and published files.
 
 ## Recovery
 

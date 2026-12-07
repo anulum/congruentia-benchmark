@@ -126,8 +126,8 @@ release-tag: .venv/bin/python
 # The release artefacts: one sdist and one wheel, built into a release directory that must not exist yet,
 # twice from two exports of the Git index at paths of different lengths (the second with every file time
 # moved) with the one SOURCE_DATE_EPOCH the reproducibility check uses, required byte-identical, then
-# recorded in SHA256SUMS. Finally the wheel and a wheel rebuilt from the unpacked sdist are installed
-# outside the checkout and exercised. See RELEASING.md.
+# recorded in SHA256SUMS. The package SBOM is written from that manifest. Finally the wheel and a wheel
+# rebuilt from the unpacked sdist are installed outside the checkout and exercised. See RELEASING.md.
 dist: .venv/bin/python
 	.venv/bin/python tools/release_check.py version --root .
 	.venv/bin/python tools/release_check.py fresh --directory .tool-cache/release
@@ -139,4 +139,5 @@ dist: .venv/bin/python
 	SOURCE_DATE_EPOCH=$$(.venv/bin/python tools/release_check.py source-date-epoch) .venv/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python .venv/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
 	.venv/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
 	.venv/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
+	.venv/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
 	TMPDIR="$$(.venv/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" .venv/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json

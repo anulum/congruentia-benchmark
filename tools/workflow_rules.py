@@ -409,7 +409,10 @@ PACKAGE_JOBS: dict[str, dict[str, object]] = {
                 "uses": UPLOAD_ARTIFACT,
                 "with": {
                     "name": "release-dist-" + _RUN,
-                    "path": ".tool-cache/release/dist/\n.tool-cache/release/manifest/",
+                    "path": (
+                        ".tool-cache/release/dist/\n.tool-cache/release/manifest/\n"
+                        ".tool-cache/release/assets/"
+                    ),
                     "if-no-files-found": "error",
                     "retention-days": 30,
                     "include-hidden-files": True,

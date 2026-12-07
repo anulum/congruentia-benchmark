@@ -241,6 +241,12 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ::: release_check
 
+## Release assets
+
+`make dist` also writes the package SBOM, `.tool-cache/release/assets/congruentia_benchmark-<version>.cdx.json`, with `tools/release_assets.py sbom`. It is CycloneDX 1.6, built only from `pyproject.toml` and the manifest-verified distribution files: the package with its licence, no runtime dependency, and each distribution file with its SHA-256. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a declared runtime dependency is refused because the SBOM would not describe it. `tools/release_assets.py provenance` checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's `publish.yml` in the `pypi` environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.
+
+::: release_assets
+
 ## Workflow policy API
 
 Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected

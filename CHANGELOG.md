@@ -15,6 +15,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 ### Added
 
 - The README shows the repository's concept DOI badge and says that each release is archived on Zenodo; the concept DOI always resolves to the newest archived release. CITATION.cff declares that DOI, and RELEASING.md says it does not change with a release. VALIDATION's limits no longer name a DOI. The documentation check admits exactly the badge image and its doi.org target, each as a whole link value and only while CITATION.cff declares that DOI; every other DOI or doi.org reference, in a link or in visible text, is still refused.
+- Every release carries its evidence as assets of the GitHub Release: the package SBOM, the PyPI provenance of each published file and the manifest. `make dist` writes the SBOM, CycloneDX 1.6 built only from pyproject.toml and the manifest-verified files, with no timestamp and a serial number derived from the file digests, so every build of the same tag writes the same bytes; it is validated against the schema, and a runtime dependency it would not describe is refused. The build job hands it over with the distribution. `tools/release_assets.py provenance` checks that each PEP 740 bundle PyPI serves comes from this repository's publication workflow and environment and names exactly the published file and its SHA-256. RELEASING.md adds the step that checks and attaches them.
 
 ### Fixed
 

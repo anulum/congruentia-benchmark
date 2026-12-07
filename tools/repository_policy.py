@@ -169,6 +169,8 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/ci_shards.py",
         "tools/release_check.py",
         "tests/test_release_check.py",
+        "tools/release_assets.py",
+        "tests/test_release_assets.py",
         "tools/shard_observations.py",
         "tests/test_ci_shards.py",
         "tests/test_shard_observations.py",
