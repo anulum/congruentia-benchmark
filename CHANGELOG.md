@@ -12,6 +12,10 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ## [Unreleased]
 
+### Changed
+
+- The images carry only the house metadata set: title, author, description, copyright and licence from REUSE, creation time where the file has one, and a comment with the repository URL. Tool names, generic tool metadata and private master digests are removed. Only metadata changes: the decoded pixels of every image are unchanged, and the source-provenance pins follow the new files.
+
 ### Added
 
 - The public modules carry runnable examples: the catalogue module shows a complete catalogue verified, cited, read from a file and checked by the command, and each public function shows its use or its first refusal. A test runs them all and requires their pinned number.
