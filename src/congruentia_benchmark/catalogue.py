@@ -17,6 +17,60 @@ points.
 
 The catalogue file must be its own RFC 8785 serialisation, so the file digest and the
 catalogue digest are one identity.
+
+Examples
+--------
+A catalogue with one signed-off domain and one row, written in its canonical form:
+
+>>> import hashlib, json
+>>> text = "Energy per site, in J."
+>>> row = {
+...     "row_id": "alpha/lattice-sweep/observables",
+...     "domain": "alpha",
+...     "case_kind": "Lattice sweep",
+...     "field": "observables",
+...     "field_label": "**observables**",
+...     "text": text,
+...     "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+...     "source": {"sha256": "5" * 64, "line": 1},
+... }
+>>> document = {
+...     "schema": SCHEMA_ID,
+...     "catalogue_id": "units-and-windows",
+...     "edition": "0.1.0",
+...     "domains": [{"domain": "alpha", "status": "signed_off", "evidence_sha256": "e" * 64}],
+...     "rows": [row],
+... }
+>>> data = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+>>> catalogue = parse_catalogue(data)
+>>> catalogue.catalogue_sha256 == hashlib.sha256(data).hexdigest()
+True
+>>> catalogue.row("alpha/lattice-sweep/observables").text
+'Energy per site, in J.'
+
+A record cites the row by its id under the catalogue's digest, and restating the row's
+text in the citation is refused:
+
+>>> block = {"catalogue_sha256": catalogue.catalogue_sha256, "row_ids": [row["row_id"]]}
+>>> [cited.row_id for cited in verify_citation(catalogue, block).rows]
+['alpha/lattice-sweep/observables']
+>>> verify_citation(catalogue, {**block, "text": text})
+Traceback (most recent call last):
+...
+congruentia_benchmark.catalogue.CatalogueError: row_restated: the citation restates a catalogue row
+
+The same bytes read from a file, and verified by the command:
+
+>>> import io, tempfile
+>>> from pathlib import Path
+>>> with tempfile.TemporaryDirectory() as folder:
+...     path = Path(folder) / "catalogue.json"
+...     size = path.write_bytes(data)
+...     loaded = load_catalogue(path)
+...     report = io.StringIO()
+...     code = main(["verify", str(path)], output=report)
+>>> loaded == catalogue, code, json.loads(report.getvalue())["status"]
+(True, 0, 'verified')
 """
 
 from __future__ import annotations
@@ -130,6 +184,14 @@ class CatalogueError(ValueError):
         Stable refusal code.
     detail : str
         Bounded context naming the location, never the refused content.
+
+    Examples
+    --------
+    >>> error = CatalogueError("unknown_row_id", "a cited row id is not in the catalogue")
+    >>> error.code
+    'unknown_row_id'
+    >>> str(error)
+    'unknown_row_id: a cited row id is not in the catalogue'
     """
 
     def __init__(self, code: RefusalCode, detail: str) -> None:
@@ -224,6 +286,13 @@ def case_kind_slug(case_kind: str) -> str:
     str
         Lowercase ASCII letters and digits joined by single hyphens, stripped, cut
         to ``MAX_SLUG_LENGTH`` characters and stripped again, so it never ends in a hyphen.
+
+    Examples
+    --------
+    >>> case_kind_slug("Circuit simulation (FIELDS, ANALOG)")
+    'circuit-simulation-fields-analog'
+    >>> case_kind_slug("  --Timing run--  ")
+    'timing-run'
     """
     return _SLUG_SEPARATOR.sub("-", case_kind.lower()).strip("-")[:MAX_SLUG_LENGTH].rstrip("-")
 
@@ -350,6 +419,16 @@ def parse_catalogue(data: bytes) -> Catalogue:
         For any strict JSON refusal, non-canonical bytes, a schema violation, a
         row whose id or text digest does not hold, rows or domains out of
         canonical order, duplicates, undeclared domains or domains without rows.
+
+    Examples
+    --------
+    A complete catalogue is in the module example. Bytes that are not one JSON value
+    are refused before anything else:
+
+    >>> parse_catalogue(b"not json")
+    Traceback (most recent call last):
+    ...
+    congruentia_benchmark.catalogue.CatalogueError: not_json: the document is not one JSON value
     """
     document = _closed(
         _strict(data, MAX_CATALOGUE_BYTES),
@@ -444,6 +523,17 @@ def load_catalogue(path: Path) -> Catalogue:
         :func:`parse_catalogue`.
     OSError
         When the file cannot be opened or read.
+
+    Examples
+    --------
+    A directory is not a catalogue file:
+
+    >>> import tempfile
+    >>> with tempfile.TemporaryDirectory() as folder:
+    ...     load_catalogue(Path(folder))
+    Traceback (most recent call last):
+    ...
+    congruentia_benchmark.catalogue.CatalogueError: not_regular_file: the input path is not a regular file
     """
     return parse_catalogue(_read_regular(path, MAX_CATALOGUE_BYTES))
 
@@ -510,6 +600,17 @@ def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
         ``unexpected_field`` for any other extra content, ``catalogue_digest_mismatch`` for another
         catalogue, ``empty_citation``, ``duplicate_row_citation``,
         ``unknown_row_id``, ``domain_not_signed_off`` and the shape refusals.
+
+    Examples
+    --------
+    The module example verifies a citation. A block that names another catalogue is
+    refused:
+
+    >>> empty = Catalogue("units-and-windows", "0.1.0", "0" * 64, (), ())
+    >>> verify_citation(empty, {"catalogue_sha256": "f" * 64, "row_ids": []})
+    Traceback (most recent call last):
+    ...
+    congruentia_benchmark.catalogue.CatalogueError: catalogue_digest_mismatch: the citation names another catalogue
     """
     if _restates(citation, catalogue):
         raise CatalogueError("row_restated", "the citation restates a catalogue row")
@@ -576,6 +677,18 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         Zero when verified, 2 for a refusal, 3 for an unavailable input and 4
         for an invalid invocation. Help exits zero.
+
+    Examples
+    --------
+    The module example verifies a catalogue file. A missing argument is an invalid
+    invocation:
+
+    >>> import io
+    >>> report = io.StringIO()
+    >>> main(["verify"], output=report)
+    4
+    >>> print(report.getvalue(), end="")
+    {"code": "invalid_arguments", "status": "invalid_invocation"}
     """
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)

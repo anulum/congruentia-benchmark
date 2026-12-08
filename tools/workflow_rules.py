@@ -248,6 +248,10 @@ CI_JOBS: dict[str, dict[str, object]] = {
                     ".tool-cache/checks-report/",
                 ),
             },
+            {
+                "name": "Compare the public API with the newest release",
+                "run": ".venv/bin/python tools/api_diff.py --root . --json",
+            },
         ],
     },
     "shard": {

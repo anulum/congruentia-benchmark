@@ -57,6 +57,7 @@ API_MODULES = frozenset(
         "release_check",
         "release_assets",
         "codemeta",
+        "api_diff",
         "shard_observations",
         "check_repository_metadata",
         "check_source_provenance",

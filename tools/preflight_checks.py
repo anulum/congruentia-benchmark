@@ -89,6 +89,7 @@ CHECKS = (
         "repository_inventory",
     ),
     Check("release-version", (PYTHON, "tools/release_check.py", "version"), 30, "release_check"),
+    Check("api-diff", (PYTHON, "tools/api_diff.py", "--json"), 120, "api_diff"),
     Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests"), 60),
     Check("format", (".venv/bin/ruff", "format", "--check", "src", "tools", "tests"), 60),
     Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests"), 120),

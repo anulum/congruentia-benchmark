@@ -23,6 +23,7 @@ Run from the repository root using its selected development environment:
     make native-tools
     make native-tools-check
     make dependencies
+    make api-diff
 
 The metadata command is also directly available:
 
@@ -252,6 +253,14 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 `codemeta.json` describes the software in CodeMeta 2.0. It is never written by hand: `python tools/codemeta.py write` selects it from `pyproject.toml` (the version, the description, the licence, the supported Python range, the runtime dependencies, the project links and any declared keywords), `CITATION.cff` (the name, the release date, the concept DOI and the authors) and the descriptor (the evidence maturity, which sets the development status, and the public remote, which the repository link must equal). A term no committed input states is omitted. A declared runtime dependency, an evidence maturity without a development status, a repository link other than the public remote and a citation version other than the project version are refused. The repository-metadata check requires the committed file to equal this selection byte for byte, and the release gates read its version as one of the release surfaces.
 
 ::: codemeta
+
+## Public API and its examples
+
+`make api-diff`, also the preflight check `api-diff` and a step of its own in the CI validation job, compares the package's public API with the newest `vX.Y.Z` release tag. It reads the tag's `src` tree with git, unpacks it into a temporary directory (only directories and regular files below `src`), and analyses both trees statically with griffe, so no released code is imported or run. Every breaking change griffe finds is listed by kind and object. A breaking change is refused unless the declared version, read through the release check, raises the minor version (before 1.0) or the major version (from 1.0) against that release. A checkout without release tags, or without git, is unavailable, never a pass.
+
+The examples in the public docstrings are the package's documentation and its tests: `tests/test_doctests.py` runs every example of the public modules and requires a pinned number of them, so a removed example fails as surely as a wrong one.
+
+::: api_diff
 
 ## Workflow policy API
 

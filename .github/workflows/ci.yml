@@ -134,6 +134,8 @@ jobs:
         if-no-files-found: error
         retention-days: 7
         include-hidden-files: true
+    - name: Compare the public API with the newest release
+      run: .venv/bin/python tools/api_diff.py --root . --json
   shard:
     name: Test shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04

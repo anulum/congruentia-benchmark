@@ -49,13 +49,16 @@ native-tools: .venv/bin/python .tool-cache/native-downloads/actionlint_1.7.12_li
 dependencies: .venv/bin/python
 	.venv/bin/python tools/check_dependency_alignment.py --root . --json
 
-.PHONY: workflows inventory preflight ci hook-check source-audit dependency-audits sbom test-ci
+.PHONY: workflows inventory api-diff preflight ci hook-check source-audit dependency-audits sbom test-ci
 
 workflows: .venv/bin/python
 	.venv/bin/python tools/check_workflow_policy.py --root . --json
 
 inventory: .venv/bin/python
 	.venv/bin/python tools/check_repository_inventory.py --root . --mode verify --json
+
+api-diff: .venv/bin/python
+	.venv/bin/python tools/api_diff.py --root . --json
 
 preflight: .venv/bin/python
 	.venv/bin/python tools/preflight.py --root . --json
