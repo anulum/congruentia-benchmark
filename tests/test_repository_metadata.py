@@ -35,12 +35,15 @@ INPUTS = (
     "repository-domain.json",
     "schemas/repository-domain.schema.json",
     "requirements-dev.txt",
+    "pyproject.toml",
+    "CITATION.cff",
+    "codemeta.json",
 )
 
 
 @pytest.fixture
 def candidate(tmp_path: Path) -> Path:
-    """Copy only the actual three consumed metadata inputs to an owned candidate."""
+    """Copy only the actual consumed metadata inputs to an owned candidate."""
     for name in INPUTS:
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -290,6 +293,9 @@ def test_all_missing_inputs_remain_visible(candidate: Path) -> None:
         {"path": INPUTS[1], "code": "required_input_unavailable"},
         {"path": INPUTS[0], "code": "required_input_unavailable"},
         {"path": INPUTS[2], "code": "required_input_unavailable"},
+        {"path": INPUTS[3], "code": "required_input_unavailable"},
+        {"path": INPUTS[4], "code": "required_input_unavailable"},
+        {"path": INPUTS[5], "code": "required_input_unavailable"},
     ]
 
 
@@ -439,4 +445,19 @@ def test_a_schema_parent_that_is_not_a_directory_is_unavailable(candidate: Path)
     schemas.write_bytes(b"")
     assert _api_report(candidate, 3)["reasons"] == [
         {"path": INPUTS[1], "code": "required_input_unavailable"}
+    ]
+
+
+def test_codemeta_must_be_the_selection_from_its_inputs(candidate: Path) -> None:
+    """Refuse a codemeta.json other than the selection, and a selection its inputs refuse."""
+    codemeta = candidate / "codemeta.json"
+    codemeta.write_bytes(codemeta.read_bytes().replace(b'"version":', b'"version" :', 1))
+    assert _api_report(candidate, 2)["reasons"] == [
+        {"path": "codemeta.json", "code": "codemeta_not_selected"}
+    ]
+    shutil.copyfile(ROOT / "codemeta.json", codemeta)
+    pyproject = candidate / "pyproject.toml"
+    pyproject.write_text(pyproject.read_text().replace("dependencies = []", 'dependencies = ["x"]'))
+    assert _api_report(candidate, 2)["reasons"] == [
+        {"path": "pyproject.toml", "code": "runtime_dependencies_not_described"}
     ]

@@ -21,6 +21,13 @@ license-files = ["LICENSES/AGPL-3.0-or-later.txt"]
 authors = [{ name = "Miroslav Šotek", email = "protoscience@anulum.li" }]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/anulum/congruentia-benchmark"
+Repository = "https://github.com/anulum/congruentia-benchmark"
+Documentation = "https://github.com/anulum/congruentia-benchmark/tree/main/docs"
+Issues = "https://github.com/anulum/congruentia-benchmark/issues"
+Changelog = "https://github.com/anulum/congruentia-benchmark/blob/main/CHANGELOG.md"
+
 [project.scripts]
 congruentia-benchmark = "congruentia_benchmark.command:main"
 
