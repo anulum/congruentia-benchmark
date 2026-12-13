@@ -29,6 +29,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ### Fixed
 
+- The documentation tests can run in parallel. The test that rebuilds the built site in the source checkout now holds an exclusive lock on `.tool-cache/site.lock`, and the tests that link or read that site hold a shared one, so parallel workers no longer see a half-built site; the tests themselves are unchanged. The validation-tooling page no longer gives a count of the required paths, which no check kept equal to the policy (it said 74).
 - The README's non-claims still listed a released package, although the package is published on PyPI and the README shows its badge; they now list only a hosted service.
 - The documentation check's rendered-site pass now uses the package version and the DOI the repository declares. It read them from the rendered site, where neither is declared, so an admitted release or DOI link on a documentation page would have been refused in its rendered HTML.
 - The release check reads .zenodo.json strictly, refusing duplicate members, non-finite numbers and unbounded nesting, as it reads the repository descriptor. The metadata check opens each input beneath the root without following a link in any component, so a linked schemas directory is refused.
