@@ -34,6 +34,13 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 ### Fixed
 
+- Combining the CI test shards now requires complete evidence for every case. Each shard records the options
+  that could narrow its run, every collected case and its exit status. The combine and record jobs refuse a shard
+  that did not finish cleanly or ran with a deselection, keyword, marker, last-failed, failed-first or
+  maximum-failure option, and any collected case without exactly one passed setup, call and teardown in that
+  order, as well as a phase of a case that was not collected. The checks report must state pass, check_passed and
+  exit code zero for every check, and only the tests may be deferred to the shards. Previously a missing case, a
+  missing teardown, swapped phases or a check that contradicted itself could still combine to 100 % coverage.
 - The documentation tests can run in parallel. The test that rebuilds the built site in the source checkout now holds an exclusive lock on `.tool-cache/site.lock`, and the tests that link or read that site hold a shared one, so parallel workers no longer see a half-built site; the tests themselves are unchanged. The validation-tooling page no longer gives a count of the required paths, which no check kept equal to the policy (it said 74).
 - The README's non-claims still listed a released package, although the package is published on PyPI and the README shows its badge; they now list only a hosted service.
 - The documentation check's rendered-site pass now uses the package version and the DOI the repository declares. It read them from the rendered site, where neither is declared, so an admitted release or DOI link on a documentation page would have been refused in its rendered HTML.
