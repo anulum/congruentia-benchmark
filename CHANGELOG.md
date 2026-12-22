@@ -20,7 +20,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
   by the size and digest of its release archive, and the receipts record the new artefacts. PyYAML 6.0.5 bounds the
   parsing of base-60 integers (CVE-2026-142207); mkdocs-material 9.8.3 repairs two advisories of its privacy plugin,
   which this documentation does not use.
-- The CodeQL action (init and analyze) moves v4.39.5 → v4.39.6, Dependabot's monthly actions proposal taken by this
+- The CodeQL action (`init` and `analyze`) moves v4.39.5 → v4.39.6, Dependabot's monthly actions proposal taken by this
   repository's own commit; its pinned commit, tag and source record move together, the action file, licence and the
   selected CodeQL bundle 2.27.6 are unchanged.
 - The local preflight allows the complete serial test suite 1800 seconds instead of 900, the limit the guard-mutation
@@ -76,6 +76,8 @@ CONGRUENTIA-BENCHMARK — repository foundation
 - The README's non-claims still listed a released package, although the package is published on PyPI and the README shows its badge; they now list only a hosted service.
 - The documentation check's rendered-site pass now uses the package version and the DOI the repository declares. It read them from the rendered site, where neither is declared, so an admitted release or DOI link on a documentation page would have been refused in its rendered HTML.
 - The release check reads .zenodo.json strictly, refusing duplicate members, non-finite numbers and unbounded nesting, as it reads the repository descriptor. The metadata check opens each input beneath the root without following a link in any component, so a linked schemas directory is refused.
+
+<!-- towncrier release notes start -->
 
 ## [0.1.1] - 2026-12-06
 

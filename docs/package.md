@@ -18,4 +18,4 @@ Congruentia Benchmark is the repository of a planned cross-domain scientific ben
 
 Cases, reports, paired conformance fixtures and the claim-synthesis reducer remain planned. This release makes no claim about them, about scoring, or about any benchmark result.
 
-Source, documentation and the exact validation gates are in the repository at https://github.com/anulum/congruentia-benchmark. The licence is AGPL-3.0-or-later; a commercial licence is available.
+Source, documentation and the exact validation gates are in the repository at <https://github.com/anulum/congruentia-benchmark>. The licence is AGPL-3.0-or-later; a commercial licence is available.

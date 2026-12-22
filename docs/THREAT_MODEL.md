@@ -23,11 +23,13 @@ Foundation qualification is in progress.
 ## Future domain inputs
 
 **Supplied data, with no authority.** The following inputs are treated strictly as supplied data:
+
 - case and report data packages;
 - catalogue rows;
 - admitted records and their ceilings.
 
 They grant no authority to:
+
 - raise a record's ceiling;
 - redefine a domain's observable;
 - count one acquisition twice.

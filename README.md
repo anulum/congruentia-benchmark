@@ -39,6 +39,7 @@ Congruentia Benchmark is part of the **Scientific Discovery and Experimentation*
 There is no validate, score or synthesise command, no registered case or report format, and no benchmark result or synthesis.
 
 **What does not exist yet:**
+
 - a case or report validator;
 - a scoring or synthesis implementation;
 - a registered case or report schema;
@@ -68,6 +69,7 @@ There is no validate, score or synthesise command, no registered case or report 
 **Downstream:** Probantia, Probantia Experiments, Probantia Registry and Probantia Agent Calibration import it.
 
 **Explicit non-claims and operating boundaries:**
+
 - The format never forces one metric across domains; each case carries its own observable.
 - A missing acquisition, an abstention and an actual zero are three different entries.
 - A synthesis never raises a ceiling above its weakest in-scope record.
@@ -76,6 +78,7 @@ There is no validate, score or synthesise command, no registered case or report 
 ## Current tooling
 
 Repository controls inspect:
+
 - metadata and source attribution;
 - workflows and dependency alignment;
 - native documentation and repository inventory;
@@ -113,6 +116,7 @@ Of the planned record schemas, only the units-and-windows catalogue schema is qu
 Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
+
 - a hosted service;
 - a public CI status;
 - a benchmark result, a leaderboard or a synthesis.
@@ -138,6 +142,7 @@ Source is licensed under [AGPL-3.0-or-later](LICENSE). A commercial licence is a
 </p>
 
 ## Text and data mining reservation
+
 The rightsholder, Miroslav Šotek (ANULUM), expressly reserves the use of the
 works in this repository for text and data mining, including the collection of
 this content for, and its use in, training, fine-tuning or evaluating machine

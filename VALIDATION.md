@@ -13,6 +13,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 This checkout's repository foundation is under qualification. Another repository's tests or coverage do not qualify it.
 
 **Not qualified here:**
+
 - any case or report schema;
 - any validator, score or synthesis;
 - any benchmark result.
@@ -20,6 +21,7 @@ This checkout's repository foundation is under qualification. Another repository
 ## Maintained scope
 
 The Python repository controls and their dedicated tests are enrolled in:
+
 - Ruff linting and formatting;
 - strict mypy;
 - native NumPy-style documentation;
@@ -34,6 +36,7 @@ The Python repository controls and their dedicated tests are enrolled in:
 The first implemented capability is the catalogue verifier, `congruentia_benchmark.catalogue`, run as `congruentia-benchmark catalogue verify|cite` through the command module `congruentia_benchmark.command`.
 
 **What its tests establish** (`tests/test_catalogue.py`, `tests/test_strict_json.py`, `tests/test_command.py`):
+
 - a catalogue file must be its own RFC 8785 serialisation, so the file digest is the catalogue identity;
 - strict JSON: duplicate keys, binary floats, non-finite numbers, integers outside I-JSON, lone surrogates and excess nesting are refused;
 - every row's id is its domain, case-kind slug and field, and its text matches its digest;
@@ -63,5 +66,6 @@ The package is published on PyPI. Each release's build job requires two byte-ide
 - **Workflows.** A static workflow policy check is not hosted execution.
 
 **The maintained repository controls do not establish:**
+
 - domain correctness;
 - hosted acceptance.

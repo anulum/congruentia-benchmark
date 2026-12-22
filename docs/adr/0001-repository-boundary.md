@@ -17,6 +17,7 @@ Comparing models across domains tempts one metric for all of them, which hides e
 ## Decision
 
 **What Congruentia Benchmark owns:**
+
 - benchmark case;
 - benchmark report;
 - units and windows catalogue;
@@ -40,6 +41,7 @@ Comparing models across domains tempts one metric for all of them, which hides e
 **What it cannot qualify:** unimplemented schemas, checks or records.
 
 **Architectural consequences:**
+
 - Domains own their observables; this repository owns only how they are reported and compared.
 - The synthesis reducer derives consistency and replication from the records under a frozen scope; a caller cannot supply them.
 - A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.

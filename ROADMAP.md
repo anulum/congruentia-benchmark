@@ -13,6 +13,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 ## Current foundation
 
 **Being qualified:**
+
 - repository identity and legal texts;
 - architecture and governance;
 - native documentation;
@@ -27,12 +28,14 @@ CONGRUENTIA-BENCHMARK — repository foundation
 3. **The claim-synthesis reducer** with its exhaustive table, hand-stated cases and guard-removal mutants.
 
 **Enrolled with every implementation change:**
+
 - strict native typing and linting;
 - native documentation;
 - meaningful statement and branch coverage;
 - affected boundary tests and benchmarks.
 
 **Requires its own evidence and explicit approval:**
+
 - a DOI for the specification;
 - public activation and release.
 

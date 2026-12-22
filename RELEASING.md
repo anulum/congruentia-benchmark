@@ -18,7 +18,7 @@ The Python package is published from this repository to PyPI. A release is admit
 
 ## Steps
 
-1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. The hosted CI must be green on that commit.
+1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. `make changelog VERSION=X.Y.Z` compiles the fragments of `changelog.d` into the new section and removes them; entries still written under `[Unreleased]` move there by hand. A tag is refused while a fragment is left. The hosted CI must be green on that commit.
 2. The owner creates the annotated tag `vX.Y.Z` on that commit and publishes the GitHub Release in the GitHub interface. Publishing starts the `Package publication` workflow (`release: published`).
 3. The build job requires the run's ref to be an annotated tag that names the checked-out commit, the tracked files to be unchanged from that commit and that commit to be on `main`. It then runs `make dist`.
 4. The publish job waits for the owner's approval of the `pypi` environment, which admits only tags `v*`. It verifies the downloaded files against the manifest and uploads exactly those files with PyPI trusted publishing. The upload also sends PEP 740 attestations.
@@ -36,6 +36,7 @@ The Python package is published from this repository to PyPI. A release is admit
 ## Release assets
 
 Every release carries these assets on its GitHub Release:
+
 - `congruentia_benchmark-X.Y.Z.cdx.json`, the package SBOM. The build job writes it with `make dist` and hands it over with the distribution and manifest. Before it is attached, `tools/release_assets.py sbom` run on the published files at the tag must write the same bytes.
 - `<file>.provenance.json` for each published file: the PEP 740 provenance PyPI serves at `https://pypi.org/integrity/congruentia-benchmark/X.Y.Z/<file>/provenance`. Before it is attached, `tools/release_assets.py provenance` must pass on the published files and these bundles.
 - `SHA256SUMS`, the manifest of the published files.
