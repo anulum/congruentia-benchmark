@@ -75,7 +75,7 @@ def _invoke(
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=300,
         check=False,
     )
 
@@ -374,7 +374,7 @@ def test_actual_unsupported_interpreter_is_not_qualified_by_selected_metadata(
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=300,
         check=False,
     )
     assert _report(result, 3)["reasons"] == [

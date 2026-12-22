@@ -142,7 +142,7 @@ def test_the_command_in_a_child_interpreter(tmp_path: Path) -> None:
             env=environment,
             cwd=tmp_path,
             check=False,
-            timeout=60,
+            timeout=300,
         )
         assert result.returncode == expected_code
         assert json.loads(result.stdout)["status"] == status

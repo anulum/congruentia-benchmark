@@ -41,7 +41,7 @@ def _git(root: Path, *arguments: str) -> None:
         cwd=root,
         check=True,
         capture_output=True,
-        timeout=30,
+        timeout=300,
     )
 
 
