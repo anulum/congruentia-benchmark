@@ -82,10 +82,10 @@ import os
 import re
 import stat
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, Literal, TextIO
+from typing import Literal, TextIO
 
 from congruentia_benchmark._strict_json import (
     JsonValue,
@@ -180,7 +180,7 @@ class CatalogueError(ValueError):
 
     Parameters
     ----------
-    code : str
+    code : RefusalCode
         Stable refusal code.
     detail : str
         Bounded context naming the location, never the refused content.
@@ -400,6 +400,50 @@ def _strict(data: bytes, max_bytes: int) -> JsonValue:
         raise CatalogueError(error.code, error.detail) from None
 
 
+def _domains(value: JsonValue) -> tuple[DomainSignOff, ...]:
+    """Return the domain entries, refusing a repeated domain and any other order than sorted."""
+    domains = tuple(
+        _sign_off(item, f"catalogue.domains[{index}]")
+        for index, item in enumerate(_array(value, "catalogue.domains"))
+    )
+    names = [entry.domain for entry in domains]
+    if len(set(names)) != len(names):
+        raise CatalogueError("domain_duplicate", "catalogue.domains repeats a domain")
+    if names != sorted(names):
+        raise CatalogueError("domains_not_in_canonical_order", "catalogue.domains is not sorted")
+    return domains
+
+
+def _rows(value: JsonValue) -> tuple[CatalogueRow, ...]:
+    """Return the rows, refusing a repeated row id and any other order than sorted by id."""
+    rows = tuple(
+        _row(item, f"catalogue.rows[{index}]")
+        for index, item in enumerate(_array(value, "catalogue.rows"))
+    )
+    ids = [row.row_id for row in rows]
+    if len(set(ids)) != len(ids):
+        raise CatalogueError("row_id_duplicate", "catalogue.rows repeats a row id")
+    if ids != sorted(ids):
+        raise CatalogueError(
+            "rows_not_in_canonical_order", "catalogue.rows is not sorted by row_id"
+        )
+    return rows
+
+
+def _check_coverage(domains: tuple[DomainSignOff, ...], rows: tuple[CatalogueRow, ...]) -> None:
+    """Refuse a row of an undeclared domain and a declared domain without rows."""
+    declared = {entry.domain for entry in domains}
+    for index, row in enumerate(rows):
+        if row.domain not in declared:
+            raise CatalogueError(
+                "row_domain_undeclared", f"catalogue.rows[{index}] names an undeclared domain"
+            )
+    covered = {row.domain for row in rows}
+    for entry in domains:
+        if entry.domain not in covered:
+            raise CatalogueError("domain_without_rows", "a declared domain has no rows")
+
+
 def parse_catalogue(data: bytes) -> Catalogue:
     """Verify catalogue bytes and return the catalogue.
 
@@ -441,36 +485,9 @@ def parse_catalogue(data: bytes) -> Catalogue:
         raise CatalogueError("wrong_schema", f"catalogue.schema is not {SCHEMA_ID}")
     catalogue_id = _matching(document["catalogue_id"], _NAME, "catalogue.catalogue_id")
     edition = _matching(document["edition"], _EDITION, "catalogue.edition")
-    domains = tuple(
-        _sign_off(item, f"catalogue.domains[{index}]")
-        for index, item in enumerate(_array(document["domains"], "catalogue.domains"))
-    )
-    names = [entry.domain for entry in domains]
-    if len(set(names)) != len(names):
-        raise CatalogueError("domain_duplicate", "catalogue.domains repeats a domain")
-    if names != sorted(names):
-        raise CatalogueError("domains_not_in_canonical_order", "catalogue.domains is not sorted")
-    rows = tuple(
-        _row(item, f"catalogue.rows[{index}]")
-        for index, item in enumerate(_array(document["rows"], "catalogue.rows"))
-    )
-    ids = [row.row_id for row in rows]
-    if len(set(ids)) != len(ids):
-        raise CatalogueError("row_id_duplicate", "catalogue.rows repeats a row id")
-    if ids != sorted(ids):
-        raise CatalogueError(
-            "rows_not_in_canonical_order", "catalogue.rows is not sorted by row_id"
-        )
-    declared = set(names)
-    for index, row in enumerate(rows):
-        if row.domain not in declared:
-            raise CatalogueError(
-                "row_domain_undeclared", f"catalogue.rows[{index}] names an undeclared domain"
-            )
-    covered = {row.domain for row in rows}
-    for name in names:
-        if name not in covered:
-            raise CatalogueError("domain_without_rows", "a declared domain has no rows")
+    domains = _domains(document["domains"])
+    rows = _rows(document["rows"])
+    _check_coverage(domains, rows)
     return Catalogue(
         catalogue_id=catalogue_id,
         edition=edition,
@@ -491,14 +508,13 @@ def _read_regular(path: Path, max_bytes: int) -> bytes:
         if error.errno == errno.ELOOP:
             raise CatalogueError("not_regular_file", "the input path is a symbolic link") from error
         raise
-    handle: BinaryIO | None = None
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise CatalogueError("not_regular_file", "the input path is not a regular file")
         handle = os.fdopen(descriptor, "rb")
-    finally:
-        if handle is None:
-            os.close(descriptor)
+    except BaseException:
+        os.close(descriptor)
+        raise
     with handle:
         return handle.read(max_bytes + 1)
 
@@ -508,7 +524,7 @@ def load_catalogue(path: Path) -> Catalogue:
 
     Parameters
     ----------
-    path : pathlib.Path
+    path : Path
         A regular catalogue file; symbolic links are refused.
 
     Returns
@@ -516,13 +532,11 @@ def load_catalogue(path: Path) -> Catalogue:
     Catalogue
         The verified catalogue.
 
-    Raises
-    ------
-    CatalogueError
-        For a link, a non-regular file, oversize content or any refusal of
-        :func:`parse_catalogue`.
-    OSError
-        When the file cannot be opened or read.
+    Notes
+    -----
+    A link, a non-regular file, oversize content and every refusal of
+    :func:`parse_catalogue` raise ``CatalogueError``. A file that cannot be opened or
+    read raises ``OSError``.
 
     Examples
     --------
@@ -541,6 +555,31 @@ def load_catalogue(path: Path) -> Catalogue:
 _CITATION_FIELDS = frozenset({"catalogue_sha256", "row_ids"})
 
 
+def _strings(value: JsonValue) -> Iterator[str]:
+    """Yield every string of a JSON value: keys and values at any depth."""
+    stack: list[JsonValue] = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+
+
+def _listed_strings(value: JsonValue) -> Iterator[str]:
+    """Yield the string itself, or every string of a list at any depth; objects are not read."""
+    stack: list[JsonValue] = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
 def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
     """Report whether a citation carries a row's text.
 
@@ -549,33 +588,14 @@ def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
     contains a row's text.
     """
     texts = [row.text for row in catalogue.rows]
-    exact: list[JsonValue] = []
-    stack: list[JsonValue] = []
+    cited: list[JsonValue] = []
+    other = value
     if isinstance(value, dict):
-        for key, item in value.items():
-            if key in _CITATION_FIELDS:
-                exact.append(item)
-            else:
-                stack.extend((key, item))
-    else:
-        stack.append(value)
-    while exact:
-        item = exact.pop()
-        if isinstance(item, str) and item in texts:
-            return True
-        if isinstance(item, list):
-            exact.extend(item)
-    while stack:
-        item = stack.pop()
-        if isinstance(item, str):
-            if any(text in item for text in texts):
-                return True
-        elif isinstance(item, list):
-            stack.extend(item)
-        elif isinstance(item, dict):
-            for key, nested in item.items():
-                stack.extend((key, nested))
-    return False
+        cited = [item for key, item in value.items() if key in _CITATION_FIELDS]
+        other = {key: item for key, item in value.items() if key not in _CITATION_FIELDS}
+    if any(string in texts for item in cited for string in _listed_strings(item)):
+        return True
+    return any(text in string for string in _strings(other) for text in texts)
 
 
 def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
@@ -666,10 +686,10 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
 
     Parameters
     ----------
-    argv : sequence of str or None, optional
+    argv : Sequence[str] | None
         ``verify CATALOGUE`` or ``cite CATALOGUE CITATION``; the process
         arguments when omitted. ``--help`` prints usage.
-    output : text stream or None, optional
+    output : TextIO | None
         Report destination, defaulting to standard output.
 
     Returns

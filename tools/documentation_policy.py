@@ -73,6 +73,7 @@ API_MODULES = frozenset(
         "check_documentation",
         "check_accessibility",
         "check_commit_subject",
+        "dead_code_report",
         "documentation_html",
         "documentation_policy",
         "documentation_hooks",

@@ -10,7 +10,8 @@
 The newest ``vX.Y.Z`` tag's ``src`` tree is read with git and unpacked into a temporary
 directory; both trees are analysed statically with griffe, so no released code is imported or
 run. A breaking change passes only when the declared version raises the minor version (0.x)
-or the major version (1.0 and later) against that release.
+or the major version (1.0 and later) against that release. A release without a ``src`` tree
+has no package and therefore no public API; the report then says that nothing was compared.
 """
 
 from __future__ import annotations
@@ -68,12 +69,15 @@ class ApiReport:
         The version the checkout declares.
     breakages : tuple of tuple of str and str
         Each breaking change as its griffe kind name and the dotted path of the object.
+    compared : bool
+        Whether both trees were compared; False as well when the release has no package.
     """
 
     reasons: tuple[ApiIssue, ...]
     release: str | None = None
     version: str | None = None
     breakages: tuple[tuple[str, str], ...] = ()
+    compared: bool = False
 
     @property
     def exit_code(self) -> int:
@@ -88,6 +92,7 @@ class ApiReport:
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "release": self.release,
             "version": self.version,
+            "compared": self.compared,
             "breakages": [{"kind": kind, "object": path} for kind, path in self.breakages],
             "reasons": [{"path": issue.path, "code": issue.code} for issue in self.reasons],
         }
@@ -148,6 +153,35 @@ def newest_release(root: Path) -> str | ApiIssue:
     return "{}.{}.{}".format(*max(versions))
 
 
+def release_has_package(root: Path, release: str) -> bool | ApiIssue:
+    """Return whether the tree of a release tag holds ``src``, the package that can be compared.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout with the tag.
+    release : str
+        The release version; its tag is ``v`` followed by it.
+
+    Returns
+    -------
+    bool or ApiIssue
+        False for a release of the repository's sources from before its first package; or why
+        the tag cannot be read.
+    """
+    try:
+        status, output = run_child(
+            [GIT, "ls-tree", "-d", "--name-only", "v" + release, "src"],
+            cwd=root,
+            timeout=TIMEOUT_SECONDS,
+        )
+    except ChildUnavailableError:
+        return ApiIssue("git", "git_unavailable", 3)
+    if status != 0:
+        return ApiIssue("git", "release_source_unavailable", 3)
+    return output == b"src\n"
+
+
 def unpack_release_source(root: Path, release: str, destination: Path) -> ApiIssue | None:
     """Write the ``src`` tree of a release tag beneath a destination directory.
 
@@ -176,6 +210,26 @@ def unpack_release_source(root: Path, release: str, destination: Path) -> ApiIss
         return ApiIssue("git", "git_unavailable", 3)
     if status != 0:
         return ApiIssue("git", "release_source_unavailable", 3)
+    return write_source_archive(data, destination)
+
+
+def write_source_archive(data: bytes, destination: Path) -> ApiIssue | None:
+    """Write the directories and regular files of a ``src`` archive beneath a directory.
+
+    Parameters
+    ----------
+    data : bytes
+        The received tar archive.
+    destination : pathlib.Path
+        An existing directory that receives ``src``.
+
+    Returns
+    -------
+    ApiIssue or None
+        None when every member is a directory or regular file below ``src``; otherwise the
+        refusal of an oversized or malformed archive or of a member that is a link, is absolute
+        or leaves ``src``. Nothing outside the destination is written.
+    """
     if len(data) > MAX_ARCHIVE_BYTES:
         return ApiIssue("git", "release_source_too_large")
     try:
@@ -240,6 +294,11 @@ def api_diff(root: Path) -> ApiReport:
     release = newest_release(root)
     if isinstance(release, ApiIssue):
         return ApiReport((release,), version=version)
+    packaged = release_has_package(root, release)
+    if isinstance(packaged, ApiIssue):
+        return ApiReport((packaged,), release, version)
+    if not packaged:
+        return ApiReport((), release, version)
     with tempfile.TemporaryDirectory(prefix="api-diff-") as folder:
         issue = unpack_release_source(root, release, Path(folder))
         if issue is not None:
@@ -257,7 +316,7 @@ def api_diff(root: Path) -> ApiReport:
     reasons: tuple[ApiIssue, ...] = ()
     if breakages and not announced(release, version):
         reasons = (ApiIssue("src", "breaking_change_not_announced"),)
-    return ApiReport(reasons, release, version, breakages)
+    return ApiReport(reasons, release, version, breakages, compared=True)
 
 
 def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:

@@ -24,7 +24,22 @@
           "kind": "raise"
         },
         {
-          "count": 4,
+          "count": 1,
+          "function": "_scalar",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "_scalar",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_members",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
           "function": "_serialise",
           "kind": "raise"
         }
@@ -63,11 +78,6 @@
           "kind": "raise"
         },
         {
-          "count": 2,
-          "function": "_restates",
-          "kind": "return"
-        },
-        {
           "count": 6,
           "function": "_row",
           "kind": "raise"
@@ -98,14 +108,34 @@
           "kind": "return"
         },
         {
-          "count": 8,
+          "count": 5,
+          "function": "verify_citation",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_domains",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_rows",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_check_coverage",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
           "function": "parse_catalogue",
           "kind": "raise"
         },
         {
-          "count": 5,
-          "function": "verify_citation",
-          "kind": "raise"
+          "count": 1,
+          "function": "_restates",
+          "kind": "return"
         }
       ],
       "path": "src/congruentia_benchmark/catalogue.py",

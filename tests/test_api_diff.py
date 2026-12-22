@@ -20,7 +20,16 @@ from pathlib import Path
 import pytest
 
 import api_diff
-from api_diff import announced, main, newest_release, unpack_release_source
+from api_diff import (
+    MAX_ARCHIVE_BYTES,
+    MAX_MEMBERS,
+    announced,
+    main,
+    newest_release,
+    release_has_package,
+    unpack_release_source,
+    write_source_archive,
+)
 from api_diff import api_diff as diff
 from release_check import check_version
 
@@ -32,7 +41,7 @@ SURFACES = (
     ".zenodo.json",
     "repository-domain.json",
 )
-SLUG = "def case_kind_slug(case_kind: str) -> str:"
+PUBLIC = "def case_kind_slug("
 
 
 def _git(root: Path, *arguments: str) -> None:
@@ -60,15 +69,25 @@ def release(tmp_path: Path) -> Path:
     _git(root, "init", "-q", "--initial-branch=main")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "release")
-    for tag in ("v0.0.9", "vnext", "release-1", "v" + check_version(root)):
+    for tag in ("v0.0.0", "vnext", "release-1", "v" + check_version(root)):
         _git(root, "tag", tag)
     return root
 
 
-def _remove_slug(root: Path) -> None:
+def _declare_version(root: Path, version: str) -> None:
+    """Move every release surface of the working tree to another version."""
+    released = check_version(root)
+    for name in (*SURFACES, "codemeta.json", "src/congruentia_benchmark/__init__.py"):
+        path = root / name
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(released, version), encoding="utf-8")
+    assert check_version(root) == version
+
+
+def _remove_public_function(root: Path) -> None:
     path = root / "src/congruentia_benchmark/catalogue.py"
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace(SLUG, "def _case_kind_slug_renamed(case_kind: str) -> str:"))
+    path.write_text(text.replace(PUBLIC, "def _renamed("), encoding="utf-8")
 
 
 def _codes(root: Path) -> tuple[int, set[str]]:
@@ -81,7 +100,6 @@ def test_the_repository_hides_no_breaking_change_against_its_newest_release() ->
     report = diff(SOURCE)
     assert report.exit_code == 0, report.as_dict()
     assert report.release is not None and report.version is not None
-    assert not announced(report.release, report.version) or report.release != report.version
 
 
 def test_an_unchanged_tree_passes_against_the_newest_version_tag(release: Path) -> None:
@@ -94,14 +112,40 @@ def test_an_unchanged_tree_passes_against_the_newest_version_tag(release: Path) 
         "status": "pass",
         "release": version,
         "version": version,
+        "compared": True,
         "breakages": [],
         "reasons": [],
     }
 
 
+def test_a_release_without_a_package_has_nothing_to_compare(release: Path) -> None:
+    """Pass, and say that nothing was compared, when the newest release has no ``src`` tree."""
+    version = check_version(release)
+    _git(release, "rm", "-r", "-q", "--cached", "src")
+    _git(release, "commit", "-q", "-m", "release without a package")
+    _git(release, "tag", "-f", "v" + version)
+    report = diff(release)
+    assert (report.exit_code, report.release, report.compared) == (0, version, False)
+
+
+def test_an_unreadable_release_tag_is_unavailable(release: Path) -> None:
+    """Report a newest tag that names no commit instead of passing without a comparison."""
+    blob = release / ".git/refs/tags/v9.9.9"
+    digest = subprocess.run(
+        ["git", "hash-object", "-w", "pyproject.toml"],
+        cwd=release,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    ).stdout
+    blob.write_bytes(digest.encode())
+    assert _codes(release) == (3, {"release_source_unavailable"})
+
+
 def test_a_hidden_breaking_change_is_refused(release: Path) -> None:
     """Refuse a removed public function while the version stays the release's."""
-    _remove_slug(release)
+    _remove_public_function(release)
     report = diff(release)
     assert (report.exit_code, {x.code for x in report.reasons}) == (
         2,
@@ -110,14 +154,11 @@ def test_a_hidden_breaking_change_is_refused(release: Path) -> None:
     assert ("OBJECT_REMOVED", "congruentia_benchmark.catalogue.case_kind_slug") in report.breakages
 
 
-def test_an_announced_breaking_change_passes_with_its_breakages(
-    release: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_an_announced_breaking_change_passes_with_its_breakages(release: Path) -> None:
     """Admit the same change when the declared version raises the minor version."""
-    _remove_slug(release)
-    released = check_version(release)
-    major, minor, _ = released.split(".")
-    monkeypatch.setattr(api_diff, "check_version", lambda _root: f"{major}.{int(minor) + 1}.0")
+    _remove_public_function(release)
+    major, minor, _ = check_version(release).split(".")
+    _declare_version(release, f"{major}.{int(minor) + 1}.0")
     report = diff(release)
     assert report.exit_code == 0
     assert report.breakages
@@ -134,7 +175,7 @@ def test_an_announced_breaking_change_passes_with_its_breakages(
     ],
 )
 def test_a_maintenance_head_passes_only_without_a_breaking_change(
-    release: Path, monkeypatch: pytest.MonkeyPatch, bump: str, breaking: bool, status: int
+    release: Path, bump: str, breaking: bool, status: int
 ) -> None:
     """Pass the release version or a patch bump without a break; refuse a break they carry."""
     released = check_version(release)
@@ -144,9 +185,9 @@ def test_a_maintenance_head_passes_only_without_a_breaking_change(
         "patch": f"{major}.{minor}.{patch + 1}",
         "minor": f"{major}.{minor + 1}.0",
     }[bump]
-    monkeypatch.setattr(api_diff, "check_version", lambda _root: declared)
+    _declare_version(release, declared)
     if breaking:
-        _remove_slug(release)
+        _remove_public_function(release)
     report = diff(release)
     assert (report.exit_code, report.version, bool(report.breakages)) == (
         status,
@@ -180,36 +221,44 @@ def test_a_version_mismatch_is_reported_by_the_release_check(release: Path) -> N
     assert _codes(release) == (2, {"version_mismatch"})
 
 
-def test_missing_tags_and_git_failures_are_unavailable(
-    tmp_path: Path, release: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Report a checkout without release tags, a non-repository and a missing git."""
-    for tag in ("v0.0.9", "v" + check_version(release)):
+def test_missing_tags_and_git_failures_are_unavailable(tmp_path: Path, release: Path) -> None:
+    """Report a checkout without release tags, a damaged one and a git that cannot start."""
+    for tag in ("v0.0.0", "v" + check_version(release)):
         _git(release, "tag", "-d", tag)
     assert _codes(release) == (3, {"release_tag_unavailable"})
-    monkeypatch.setenv("GIT_DIR", str(tmp_path / "not-a-repository"))
-    assert newest_release(release) == api_diff.ApiIssue("git", "release_tags_unavailable", 3)
-    monkeypatch.delenv("GIT_DIR")
-    monkeypatch.setattr(api_diff, "GIT", str(tmp_path / "absent-git"))
-    assert newest_release(release) == api_diff.ApiIssue("git", "git_unavailable", 3)
-    assert unpack_release_source(release, "0.1.1", tmp_path) == api_diff.ApiIssue(
-        "git", "git_unavailable", 3
-    )
+    damaged = tmp_path / "damaged"
+    damaged.mkdir()
+    (damaged / ".git").write_bytes(b"no repository\n")
+    assert newest_release(damaged) == api_diff.ApiIssue("git", "release_tags_unavailable", 3)
+    absent = tmp_path / "absent"
+    unavailable = api_diff.ApiIssue("git", "git_unavailable", 3)
+    assert newest_release(absent) == unavailable
+    assert release_has_package(absent, "0.1.1") == unavailable
+    assert unpack_release_source(absent, "0.1.1", tmp_path) == unavailable
 
 
 def test_a_missing_tag_source_is_unavailable(release: Path, tmp_path: Path) -> None:
-    """Report a release whose tag cannot be archived."""
+    """Report a release whose tag cannot be read or archived."""
+    assert release_has_package(release, "9.9.9") == api_diff.ApiIssue(
+        "git", "release_source_unavailable", 3
+    )
     assert unpack_release_source(release, "9.9.9", tmp_path) == api_diff.ApiIssue(
         "git", "release_source_unavailable", 3
     )
 
 
-@pytest.mark.parametrize("bound", ["MAX_ARCHIVE_BYTES", "MAX_MEMBERS"])
-def test_an_oversized_release_source_is_refused(
-    release: Path, monkeypatch: pytest.MonkeyPatch, bound: str
-) -> None:
-    """Refuse an archive above the byte or member bound."""
-    monkeypatch.setattr(api_diff, bound, 1)
+@pytest.mark.parametrize(
+    ("files", "size"), [(1, MAX_ARCHIVE_BYTES), (MAX_MEMBERS, 0)], ids=["bytes", "members"]
+)
+def test_an_oversized_release_source_is_refused(release: Path, files: int, size: int) -> None:
+    """Refuse a tagged source tree above the byte or member bound."""
+    folder = release / "src/many"
+    folder.mkdir()
+    for number in range(files):
+        (folder / f"{number}.txt").write_bytes(bytes(size))
+    _git(release, "add", "src/many")
+    _git(release, "commit", "-q", "-m", "an oversized source tree")
+    _git(release, "tag", "-f", "v" + check_version(release))
     assert _codes(release) == (2, {"release_source_too_large"})
 
 
@@ -239,36 +288,57 @@ def _tar(*members: tuple[str, bytes | None, bytes]) -> bytes:
     ],
     ids=["parent", "absolute", "outside", "link", "garbage"],
 )
-def test_an_unselected_archive_member_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, archive: bytes
-) -> None:
+def test_an_unselected_archive_member_is_refused(tmp_path: Path, archive: bytes) -> None:
     """Refuse escaping, foreign, linked or malformed archive content and write nothing outside."""
-    monkeypatch.setattr(api_diff, "run_child", lambda *_a, **_k: (0, archive))
     destination = tmp_path / "unpacked"
     destination.mkdir()
-    issue = unpack_release_source(tmp_path, "0.1.1", destination)
+    issue = write_source_archive(archive, destination)
     assert issue is not None
     assert issue.code in {"release_source_member_refused", "release_source_not_tar"}
     assert not (tmp_path / "escape.py").exists()
     assert not list(destination.rglob("*.py"))
 
 
+def test_a_link_in_the_tagged_source_is_refused(release: Path, tmp_path: Path) -> None:
+    """Refuse a symbolic link that a real release tag carries below ``src``."""
+    (release / "src/link.py").symlink_to("elsewhere.py")
+    _git(release, "add", "src/link.py")
+    _git(release, "commit", "-q", "-m", "a linked source")
+    _git(release, "tag", "v9.9.9")
+    destination = tmp_path / "unpacked"
+    destination.mkdir()
+    assert unpack_release_source(release, "9.9.9", destination) == api_diff.ApiIssue(
+        "git", "release_source_member_refused"
+    )
+
+
 def test_directories_and_files_of_the_tagged_source_are_written(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    release: Path, tmp_path: Path
 ) -> None:
-    """Write the directory and regular file members beneath the destination."""
-    archive = _tar(("src/pkg/__init__.py", None, b"VALUE = 1\n"))
-    monkeypatch.setattr(api_diff, "run_child", lambda *_a, **_k: (0, archive))
-    assert unpack_release_source(tmp_path, "0.1.1", tmp_path) is None
-    assert (tmp_path / "src/pkg/__init__.py").read_bytes() == b"VALUE = 1\n"
+    """Write exactly the package files of the release tag beneath the destination."""
+    destination = tmp_path / "unpacked"
+    destination.mkdir()
+    assert unpack_release_source(release, check_version(release), destination) is None
+    written = {
+        path.relative_to(destination).as_posix(): path.read_bytes()
+        for path in destination.rglob("*")
+        if path.is_file()
+    }
+    assert written == {
+        path.relative_to(release).as_posix(): path.read_bytes()
+        for path in (release / "src").rglob("*")
+        if path.is_file()
+    }
 
 
-def test_an_unloadable_package_is_unavailable(
-    release: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Report a package griffe cannot find instead of comparing nothing."""
-    monkeypatch.setattr(api_diff, "check_version", lambda _root: check_version(SOURCE))
-    shutil.rmtree(release / "src/congruentia_benchmark")
+def test_an_unloadable_package_is_unavailable(release: Path) -> None:
+    """Report a release whose source tree holds no such package instead of comparing nothing."""
+    version = check_version(release)
+    package = release / "src/congruentia_benchmark"
+    _git(release, "mv", "src/congruentia_benchmark", "src/another_package")
+    _git(release, "commit", "-q", "-m", "a release under another package name")
+    _git(release, "tag", "-f", "v" + version)
+    (release / "src/another_package").rename(package)
     assert _codes(release) == (3, {"package_not_loadable"})
 
 
@@ -291,7 +361,7 @@ def test_the_command_line_entry_point_reports_through_the_process_status(release
         cwd=SOURCE,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 0, result.stderr

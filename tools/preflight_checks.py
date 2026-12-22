@@ -98,6 +98,8 @@ CHECKS = (
     Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 300),
     Check("documentation", ("/usr/bin/make", "docs"), 300),
     Check("style", ("/usr/bin/make", "style"), 300),
+    Check("discipline", ("/usr/bin/make", "discipline"), 300),
+    Check("packaging", ("/usr/bin/make", "packaging"), 300),
     Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "-q"), 300),
     Check(
         "gitleaks",
