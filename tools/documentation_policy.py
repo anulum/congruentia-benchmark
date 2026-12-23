@@ -18,8 +18,8 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "d7de23cfcb798ad8543bd265a9000ee524f11b956952cf7008c0880d5ab2fea2",
-    "tools/documentation_hooks.py": "71e1c2539d37394f09bd8fb906969eed123fcfe6b516c61d8a8b59966765205d",
+    "mkdocs.yml": "19fd101de3414e9c1dd96f973388d95d9e55e17bc9d89a841db2e42bac927321",
+    "tools/documentation_hooks.py": "9ce392a90c11e4e206a40d3dca8ae2294768c4b36cf351713a9df3382971874b",
     "CITATION.cff": "e6c0d0d5ba0c55415dd4295a447fa7948dad1cb65be5b9baeacc1c9314035a6d",
     ".zenodo.json": "2dac081e085dfa3d9f078e735ae631f6c566f358f508468f629a22f50c8c261b",
 }
@@ -69,6 +69,7 @@ API_MODULES = frozenset(
         "check_dependency_alignment",
         "check_workflow_policy",
         "workflow_rules",
+        "site_workflow_rules",
         "workflow_yaml",
         "check_documentation",
         "check_accessibility",
@@ -92,6 +93,8 @@ API_MODULES = frozenset(
         "congruentia_benchmark.command",
     }
 )
+#: The path of the published site on its host; the renderer starts root-relative links with it.
+SITE_PATH = "/congruentia-benchmark/"
 PRIVATE_PARTS = frozenset({"internal", ".coordination", "agentic-shared", "agentic_project_memory"})
 FORBIDDEN_TEXT = re.compile(
     r"SPDX-License-Identifier:|© Concepts|© Code|docs/internal/|\.coordination/|"

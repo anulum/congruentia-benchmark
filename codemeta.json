@@ -19,7 +19,7 @@
   "name": "Congruentia Benchmark",
   "programmingLanguage": "Python",
   "runtimePlatform": "Python >=3.13.16,<3.14",
-  "softwareHelp": "https://github.com/anulum/congruentia-benchmark/tree/main/docs",
+  "softwareHelp": "https://anulum.github.io/congruentia-benchmark/",
   "softwareRequirements": [],
   "url": "https://github.com/anulum/congruentia-benchmark",
   "version": "0.1.1"
