@@ -24,6 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 
 BRANCH = "refs/heads/metrics"
 #: The two counts of a day; the first leaves out the traffic of mirrors.
@@ -327,4 +328,4 @@ def main(arguments: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))
