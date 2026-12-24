@@ -49,9 +49,9 @@
   ],
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "tooling_python": {
-    "actual_version": "3.13.16",
+    "actual_version": "3.13.18",
     "design_baseline": "3.13",
-    "development_lock_sha256": "9b2eabb6afa8a6acbb58d92016ab31e15cfa1093040ae9a575495f55d90f55ca",
+    "development_lock_sha256": "e0f025d8c0d06b2bf351b2c1b9782c9736ee6465059376be02451cf07d759968",
     "supported_range": ">=3.13.16,<3.14"
   }
 }

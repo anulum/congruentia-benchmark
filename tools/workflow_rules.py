@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "7b3b9a61ceb887f5fae45346cc7b0c570a96b58badd3ba37c14fca15219bf65b"
+PROVENANCE_SHA256 = "18b0c77f08d73985ddbf37eb81c9808d7e8ddb95387611664a8dcc02e83674a2"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -162,7 +162,7 @@ BASE_OPERATIONS: list[tuple[str, str]] = [
     ("uses", "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"),
     (
         "run",
-        "uv venv --python 3.13.16 .venv\nuv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt",
+        "uv venv --python 3.13.18 .venv\nuv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt",
     ),
 ]
 
@@ -203,7 +203,7 @@ SHARD_COUNT = 4
 SETUP_UV_INPUTS: dict[str, object] = {
     "version": "0.14.0",
     "checksum": UV_CHECKSUM,
-    "python-version": "3.13.16",
+    "python-version": "3.13.18",
     "python-arch": "x86_64",
     "enable-cache": True,
     "save-cache": False,
@@ -212,7 +212,7 @@ SETUP_UV_INPUTS: dict[str, object] = {
     "download-from-astral-mirror": False,
 }
 REJECTION_FIXTURE = (
-    "uv venv --python 3.12.14 .tool-cache/python-rejection\n"
+    "uv venv --python 3.12.16 .tool-cache/python-rejection\n"
     "uv pip sync --require-hashes --python .tool-cache/python-rejection/bin/python "
     "requirements-rejection.txt"
 )
@@ -911,7 +911,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
         strategy = job["strategy"]
         if not isinstance(strategy, dict) or strategy.get("fail-fast") is not False:
             reasons.append(WorkflowIssue(name, "matrix_cancels_evidence"))
-        if strategy != {"fail-fast": False, "matrix": {"python-version": ["3.13.16"]}}:
+        if strategy != {"fail-fast": False, "matrix": {"python-version": ["3.13.18"]}}:
             reasons.append(WorkflowIssue(name, "matrix_not_selected"))
     steps = job.get("steps")
     if not isinstance(steps, list) or not steps or len(steps) > 20:

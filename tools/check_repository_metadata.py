@@ -32,7 +32,7 @@ LIFECYCLES = ("public_repository", "release_or_deployment")
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/congruentia-benchmark"
-LOCK_SHA256 = "9b2eabb6afa8a6acbb58d92016ab31e15cfa1093040ae9a575495f55d90f55ca"
+LOCK_SHA256 = "e0f025d8c0d06b2bf351b2c1b9782c9736ee6465059376be02451cf07d759968"
 MAX_INPUT_BYTES = 1_048_576
 
 
@@ -193,7 +193,7 @@ def repository_schema() -> dict[str, object]:
         "maturity": {"enum": list(MATURITY_ORDER[1:])},
     }
     python = {
-        "actual_version": {"const": "3.13.16"},
+        "actual_version": {"const": "3.13.18"},
         "design_baseline": {"const": "3.13"},
         "supported_range": {"const": ">=3.13.16,<3.14"},
         "development_lock_sha256": {"const": LOCK_SHA256},
@@ -252,7 +252,7 @@ def _selected_metadata() -> dict[str, object]:
         "domain_runtime_dependencies": [],
         "planned_owned_schema_ids": list(PLANNED_OWNED_SCHEMA_IDS),
         "tooling_python": {
-            "actual_version": "3.13.16",
+            "actual_version": "3.13.18",
             "design_baseline": "3.13",
             "supported_range": ">=3.13.16,<3.14",
             "development_lock_sha256": LOCK_SHA256,
@@ -390,7 +390,7 @@ def validate_repository_metadata(root: Path) -> Report:
         return Report((Issue(admitted.path, admitted.code, admitted.exit_code),))
     root = admitted
     reasons: list[Issue] = []
-    if sys.version_info != (3, 13, 16, "final", 0):
+    if sys.version_info != (3, 13, 18, "final", 0):
         reasons.append(Issue("tooling_python", "interpreter_not_selected", 3))
     schema = _read(root, "schemas/repository-domain.schema.json", 4)
     if isinstance(schema, Issue):
