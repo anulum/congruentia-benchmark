@@ -272,7 +272,12 @@ def test_joining_changes_neither_input() -> None:
 
 
 class _Statistics(BaseHTTPRequestHandler):
-    """Serve one recorded answer under the service's own path."""
+    """Serve one answer in the service's form under the service's own path.
+
+    The public service stays out of the tests: it forgets days, corrects figures and may be down,
+    so no result could be expected from it. The daily workflow asks it, and the form of its answer
+    is checked there. HTTP, curl, make and git are real.
+    """
 
     def do_GET(self) -> None:
         """Answer the package's path and nothing else."""

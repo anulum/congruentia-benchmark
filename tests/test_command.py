@@ -150,19 +150,13 @@ def test_the_command_in_a_child_interpreter(tmp_path: Path) -> None:
         assert json.loads(result.stdout)["status"] == status
 
 
-class _Unwritable(io.StringIO):
-    """A report destination whose writes fail, like a closed pipe."""
-
-    def write(self, text: str) -> int:
-        """Refuse every write."""
-        raise BrokenPipeError(32, "Broken pipe")
-
-
 def test_an_unwritable_destination_returns_unavailable() -> None:
     """Return exit 3 or higher when the usage or the invocation report cannot be written."""
-    assert main(["--help"], output=_Unwritable()) == 3
-    assert main([], output=_Unwritable()) == 4
-    assert main(["catalogue", "--help"], output=_Unwritable()) == 3
+    with Path("/dev/full").open("wb", buffering=0) as device:
+        full = io.TextIOWrapper(device, encoding="utf-8", write_through=True)
+        assert main(["--help"], output=full) == 3
+        assert main([], output=full) == 4
+        assert main(["catalogue", "--help"], output=full) == 3
 
 
 PROCESS = "import sys; from congruentia_benchmark.command import run; sys.exit(run())"

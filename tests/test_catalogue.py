@@ -29,7 +29,6 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from congruentia_benchmark import __version__
 from congruentia_benchmark._strict_json import JsonValue, canonical_bytes
 from congruentia_benchmark.catalogue import (
     BLANK_CHARACTERS,
@@ -119,7 +118,6 @@ def test_valid_catalogue(catalogue: Catalogue) -> None:
     row = catalogue.row("beta-domain/timing-run/rights")
     assert row.text == 'Quote "as is"; line\nbreak.'
     assert row.source.line == 1
-    assert __version__ == "0.1.1"
 
 
 def test_unknown_row(catalogue: Catalogue) -> None:
@@ -575,14 +573,6 @@ def test_json_schema_agrees_with_the_verifier() -> None:
             parse_catalogue(encode(document))
 
 
-class _Unwritable(io.StringIO):
-    """A report destination whose writes fail, like a closed pipe."""
-
-    def write(self, text: str) -> int:
-        """Refuse every write."""
-        raise BrokenPipeError(32, "Broken pipe")
-
-
 @pytest.mark.parametrize(
     ("case_kind", "slug"),
     [
@@ -671,11 +661,13 @@ def test_an_unwritable_report_returns_unavailable(tmp_path: Path, catalogue: Cat
     citation.write_bytes(
         canonical_bytes(_citation(catalogue, "alpha-domain/lattice-sweep-exact/observables"))
     )
-    assert main(["verify", str(path)], output=_Unwritable()) == 3
-    assert main(["cite", str(path), str(citation)], output=_Unwritable()) == 3
-    assert main(["verify", str(tmp_path / "absent.json")], output=_Unwritable()) == 3
-    assert main(["--help"], output=_Unwritable()) == 3
-    assert main(["unknown"], output=_Unwritable()) == 4
+    with Path("/dev/full").open("wb", buffering=0) as device:
+        full = io.TextIOWrapper(device, encoding="utf-8", write_through=True)
+        assert main(["verify", str(path)], output=full) == 3
+        assert main(["cite", str(path), str(citation)], output=full) == 3
+        assert main(["verify", str(tmp_path / "absent.json")], output=full) == 3
+        assert main(["--help"], output=full) == 3
+        assert main(["unknown"], output=full) == 4
     closed = io.StringIO()
     closed.close()
     assert main(["verify", str(path)], output=closed) == 3
