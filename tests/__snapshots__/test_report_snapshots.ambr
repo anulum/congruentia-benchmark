@@ -1,0 +1,63 @@
+# serializer version: 1
+# name: test_the_report_is_the_recorded_one[--help]
+  '''
+  exit 0
+  usage: congruentia-benchmark GROUP ARGUMENTS
+  groups:
+    catalogue  verify CATALOGUE | cite CATALOGUE CITATION
+  Run 'congruentia-benchmark GROUP --help' for a group's usage.
+  Exit 0 verified, 2 refused, 3 unavailable input, 4 invalid invocation.
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue --help]
+  '''
+  exit 0
+  usage: congruentia-benchmark catalogue verify CATALOGUE
+         congruentia-benchmark catalogue cite CATALOGUE CITATION
+  Exit 0 verified, 2 refused, 3 unavailable input, 4 invalid invocation.
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue cite catalogue.json citation.json]
+  '''
+  exit 0
+  {"catalogue_sha256": "15012d39867d23b1eef1f25b64fd33b7f7def9a2eb38ace04a90dc2b1c35404b", "row_ids": ["example-domain/timing-run/unit_of_independence"], "status": "verified"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue cite catalogue.json empty.json]
+  '''
+  exit 2
+  {"code": "empty_citation", "detail": "citation.row_ids is empty", "status": "refused"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue verify absent.json]
+  '''
+  exit 3
+  {"code": "input_unavailable", "status": "unavailable"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue verify catalogue.json]
+  '''
+  exit 0
+  {"catalogue_id": "report-check", "catalogue_sha256": "15012d39867d23b1eef1f25b64fd33b7f7def9a2eb38ace04a90dc2b1c35404b", "domains": ["example-domain"], "edition": "0.1.0", "rows": 1, "status": "verified"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[catalogue verify changed.json]
+  '''
+  exit 2
+  {"code": "row_text_digest_mismatch", "detail": "catalogue.rows[0].text differs from its digest", "status": "refused"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[unknown]
+  '''
+  exit 4
+  {"code": "invalid_arguments", "status": "invalid_invocation"}
+  
+  '''
+# ---

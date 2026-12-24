@@ -18,7 +18,7 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "19fd101de3414e9c1dd96f973388d95d9e55e17bc9d89a841db2e42bac927321",
+    "mkdocs.yml": "3e3127fd5ffe6ffbdff1caab651cc9a588fbd6482fdbc010ac194e2431d1ac29",
     "tools/documentation_hooks.py": "9ce392a90c11e4e206a40d3dca8ae2294768c4b36cf351713a9df3382971874b",
     "CITATION.cff": "e6c0d0d5ba0c55415dd4295a447fa7948dad1cb65be5b9baeacc1c9314035a6d",
     ".zenodo.json": "2dac081e085dfa3d9f078e735ae631f6c566f358f508468f629a22f50c8c261b",
@@ -70,6 +70,8 @@ API_MODULES = frozenset(
         "check_workflow_policy",
         "workflow_rules",
         "site_workflow_rules",
+        "scheduled_workflow_rules",
+        "measure",
         "workflow_yaml",
         "check_documentation",
         "check_accessibility",
@@ -93,6 +95,8 @@ API_MODULES = frozenset(
         "congruentia_benchmark.command",
     }
 )
+#: Documented modules that live in ``benchmarks``; every other bare name is a tool.
+BENCHMARK_MODULES = frozenset({"measure"})
 #: The path of the published site on its host; the renderer starts root-relative links with it.
 SITE_PATH = "/congruentia-benchmark/"
 PRIVATE_PARTS = frozenset({"internal", ".coordination", "agentic-shared", "agentic_project_memory"})
