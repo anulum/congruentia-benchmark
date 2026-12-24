@@ -36,7 +36,7 @@ Congruentia Benchmark is being built to compare scientific models across domains
 
 Congruentia Benchmark is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The [group and project map](https://github.com/anulum/probantia/blob/main/docs/ecosystem.md) shows the group's seven repositories, their dependencies and where this repository sits.
 
-**What this checkout holds:** repository validation tooling and documentation only. Full foundation qualification is in progress.
+**What this checkout holds:** the units-and-windows catalogue verifier, published as the package `congruentia-benchmark`, with the repository's validation tooling and documentation. Full foundation qualification is in progress.
 
 There is no validate, score or synthesise command, no registered case or report format, and no benchmark result or synthesis.
 
@@ -120,7 +120,6 @@ Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting
 **Not claimed:**
 
 - a hosted service;
-- a public CI status;
 - a benchmark result, a leaderboard or a synthesis.
 
 ## Licence
