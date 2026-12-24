@@ -44,6 +44,6 @@ Foundation qualification is in progress.
 - `congruentia_benchmark.fixture_pair_package.v1`
 - `congruentia_benchmark.claim_synthesis.v1`
 
-These are planned identifiers. None of them is registered or qualified here.
+Of these identifiers, only the units-and-windows catalogue schema is implemented and qualified here, through its verifier and tests. The others are planned. None is registered.
 
 Read [validation tooling](validation-tooling.md) for the executable repository interfaces.

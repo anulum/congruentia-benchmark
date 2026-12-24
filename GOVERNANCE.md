@@ -12,6 +12,6 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 Miroslav Šotek, ANULUM, owns project direction, licensing and publication decisions. Contributors retain source provenance and distinguish proposals, selected contracts, implemented behaviour and qualified results.
 
-The repository has no released runtime, hosted service or device integration. A successful local check does not authorise publishing a package, changing contracts or profiles owned elsewhere, registering a record format, publishing a benchmark result or claiming a ranking.
+The package `congruentia-benchmark` is published on PyPI. The repository has no hosted service or device integration. A successful local check does not authorise publishing a package, changing contracts or profiles owned elsewhere, registering a record format, publishing a benchmark result or claiming a ranking.
 
 Changes need a concrete user-visible purpose, complete affected behaviour, actual validation and review. See [contribution requirements](CONTRIBUTING.md), [maintainers](MAINTAINERS.md) and [support](SUPPORT.md).

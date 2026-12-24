@@ -12,6 +12,6 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 For questions about project scope, licensing or contributions, contact Miroslav Šotek, ANULUM, at protoscience@anulum.li.
 
-The repository foundation is under construction. There is no released package, benchmark service, installation support commitment or qualified scoring flow. Do not rely on planned records for a model selection, ranking or publication decision.
+The package `congruentia-benchmark` is published on PyPI and holds the units-and-windows catalogue verifier. The rest of the repository foundation is under construction: there is no benchmark service, installation support commitment or qualified scoring flow. Do not rely on planned records for a model selection, ranking or publication decision.
 
 For a technical report, provide the exact source revision, runtime environment, expected behaviour and minimal legally shareable input; never attach restricted domain data, target data or a report that is not public. Keep original outcomes and state which references or environments were unavailable. See [contributing](CONTRIBUTING.md).

@@ -14,12 +14,13 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 The checkout contains:
 
+- the package `congruentia-benchmark` with the units-and-windows catalogue verifier and its command;
 - repository validation tooling;
 - dedicated tests;
 - workflow definitions;
 - native documentation.
 
-No domain component of Congruentia Benchmark is implemented yet. The metadata keeps domain capabilities, claims and qualified record formats empty.
+One domain component is implemented, the units-and-windows catalogue verifier. The metadata records this capability and its catalogue schema, and no claim. Cases, reports, fixture pairs and claim synthesis are planned.
 
 ## Intended data flow
 

@@ -19,12 +19,12 @@ CONGRUENTIA-BENCHMARK — repository foundation
 - native documentation;
 - dedicated validation tools.
 
-**Domain capabilities and claims:** empty.
+**Implemented:** the units-and-windows catalogue verifier. **Claims:** none.
 
 ## Capability milestones
 
 1. **The case and report schemas** with their reference validator and the fixture pair package.
-2. **The units and windows catalogue** with one row per domain.
+2. **The units and windows catalogue** with one row per domain; its verifier is published.
 3. **The claim-synthesis reducer** with its exhaustive table, hand-stated cases and guard-removal mutants.
 
 **Enrolled with every implementation change:**
@@ -37,6 +37,6 @@ CONGRUENTIA-BENCHMARK — repository foundation
 **Requires its own evidence and explicit approval:**
 
 - a DOI for the specification;
-- public activation and release.
+- each further release.
 
 No availability date is promised. No performance or productivity gain is promised either.
