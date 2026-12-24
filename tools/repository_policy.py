@@ -113,6 +113,8 @@ REQUIRED_PATHS = frozenset(
         "tools/dead_code_report.py",
         "tests/test_analysis_report.py",
         "tools/analysis_report.py",
+        "tests/test_link_report.py",
+        "tools/link_report.py",
         ".github/workflows/pages.yml",
         "tests/test_python_support.py",
         "tests/test_site_workflow.py",
