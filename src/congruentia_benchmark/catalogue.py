@@ -303,9 +303,8 @@ def _closed(value: JsonValue, required: frozenset[str], where: str) -> dict[str,
     missing = required - value.keys()
     if missing:
         raise CatalogueError("missing_field", f"{where} lacks {sorted(missing)[0]}")
-    extra = value.keys() - required
-    if extra:
-        raise CatalogueError("unexpected_field", f"{where} has {sorted(extra)[0]}")
+    if value.keys() - required:
+        raise CatalogueError("unexpected_field", f"{where} has an unexpected field")
     return value
 
 
@@ -553,6 +552,9 @@ def load_catalogue(path: Path) -> Catalogue:
 
 
 _CITATION_FIELDS = frozenset({"catalogue_sha256", "row_ids"})
+# Separates strings that are searched together. The text of a verified row never holds a lone surrogate, so
+# no text is found across two strings.
+_BETWEEN_STRINGS = "\ud800"
 
 
 def _strings(value: JsonValue) -> Iterator[str]:
@@ -587,7 +589,7 @@ def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
     restatement. Everything else (keys and values at any depth) restates a row when a string
     contains a row's text.
     """
-    texts = [row.text for row in catalogue.rows]
+    texts = {row.text for row in catalogue.rows}
     cited: list[JsonValue] = []
     other = value
     if isinstance(value, dict):
@@ -595,7 +597,8 @@ def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
         other = {key: item for key, item in value.items() if key not in _CITATION_FIELDS}
     if any(string in texts for item in cited for string in _listed_strings(item)):
         return True
-    return any(text in string for string in _strings(other) for text in texts)
+    strings = _BETWEEN_STRINGS.join(_strings(other))
+    return any(text in strings for text in texts)
 
 
 def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
@@ -642,6 +645,7 @@ def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
     if not ids:
         raise CatalogueError("empty_citation", "citation.row_ids is empty")
     signed = {entry.domain for entry in catalogue.domains if entry.status == "signed_off"}
+    known = {row.row_id: row for row in catalogue.rows}
     rows: list[CatalogueRow] = []
     seen: set[str] = set()
     for index, item in enumerate(ids):
@@ -651,7 +655,7 @@ def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
                 "duplicate_row_citation", f"citation.row_ids[{index}] repeats a row"
             )
         seen.add(row_id)
-        row = catalogue.row(row_id)
+        row = known.get(row_id) or catalogue.row(row_id)
         if row.domain not in signed:
             raise CatalogueError(
                 "domain_not_signed_off", f"citation.row_ids[{index}] is not signed off"

@@ -22,6 +22,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -336,6 +337,45 @@ def test_citation_row_refusals(catalogue: Catalogue, row_ids: JsonValue, code: s
             catalogue, {"catalogue_sha256": catalogue.catalogue_sha256, "row_ids": row_ids}
         )
     assert error.value.code == code
+
+
+def test_a_refusal_names_the_place_and_never_the_unexpected_field(catalogue: Catalogue) -> None:
+    """Keep a refused field name, however long, out of the detail."""
+    name = "private note " * 1000
+    with pytest.raises(CatalogueError) as error:
+        verify_citation(catalogue, {**_citation(catalogue), name: 1})
+    assert (error.value.code, error.value.detail) == (
+        "unexpected_field",
+        "citation has an unexpected field",
+    )
+    document = make_document()
+    document["rows"][0][name] = 1
+    with pytest.raises(CatalogueError) as error:
+        parse_catalogue(encode(document))
+    assert error.value.detail == "catalogue.rows[0] has an unexpected field"
+
+
+def test_a_text_split_over_two_strings_is_no_restatement(catalogue: Catalogue) -> None:
+    """Find a row's text inside one string of the extra content, never across two of them."""
+    text = catalogue.rows[0].text
+    extra: dict[str, JsonValue] = {"note": [text[:9], text[9:], text[:9]]}
+    for content, code in ((extra, "unexpected_field"), ({"note": f"({text})"}, "row_restated")):
+        with pytest.raises(CatalogueError) as error:
+            verify_citation(catalogue, {**_citation(catalogue), **content})
+        assert error.value.code == code
+
+
+def test_a_citation_of_every_row_of_a_large_catalogue_is_quick() -> None:
+    """Verify 10000 cited rows in a time that grows with their number, not with its square."""
+    rows = [
+        make_row("alpha-domain", f"Kind {number:05d}", "observables", f"Statement {number}.")
+        for number in range(10_000)
+    ]
+    large = parse_catalogue(encode(make_document(rows)))
+    block = _citation(large, *(row.row_id for row in large.rows))
+    started = time.process_time()
+    assert verify_citation(large, block).rows == large.rows
+    assert time.process_time() - started < 3
 
 
 def test_paraphrase_is_unexpected_content(catalogue: Catalogue) -> None:
