@@ -688,7 +688,8 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     ----------
     argv : Sequence[str] | None
         ``verify CATALOGUE`` or ``cite CATALOGUE CITATION``; the process
-        arguments when omitted. ``--help`` prints usage.
+        arguments when omitted. ``--help``, alone or after ``verify`` or ``cite``, prints
+        usage.
     output : TextIO | None
         Report destination, defaulting to standard output.
 
@@ -712,7 +713,7 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     """
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)
-    if arguments in (["--help"], ["-h"]):
+    if arguments[-1:] in (["--help"], ["-h"]) and arguments[:-1] in ([], ["verify"], ["cite"]):
         return _emit(stream, _USAGE, 0)
     if not (
         (len(arguments) == 2 and arguments[0] == "verify")
