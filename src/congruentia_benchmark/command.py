@@ -22,14 +22,16 @@ chooses the exit code.
 
 from __future__ import annotations
 
+import io
 import json
+import os
 import sys
 from collections.abc import Sequence
 from typing import Protocol, TextIO
 
 from congruentia_benchmark import catalogue
 
-__all__ = ["main"]
+__all__ = ["main", "run"]
 
 
 class _Group(Protocol):
@@ -98,3 +100,37 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
         report = {"code": "invalid_arguments", "status": "invalid_invocation"}
         return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
     return group(arguments[1:], output=stream)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    """Run the command on the standard output of its process; the installed command starts here.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        The arguments of :func:`main`. Defaults to the process arguments.
+
+    Returns
+    -------
+    int
+        The exit code of :func:`main`, and 3 or higher when standard output is closed or does not
+        take the report.
+
+    Notes
+    -----
+    What standard output refused stays in its buffer. The interpreter would write it again at its
+    end, fail and exit with 120. The buffer is therefore emptied into the null device first, and
+    standard output leads there afterwards.
+    """
+    output: TextIO | None = sys.stdout
+    if output is None:
+        return max(3, main(argv, output=io.StringIO()))
+    code = main(argv, output=output)
+    try:
+        output.flush()
+    except OSError:
+        nowhere = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nowhere, output.fileno())
+        os.close(nowhere)
+        return max(3, code)
+    return code

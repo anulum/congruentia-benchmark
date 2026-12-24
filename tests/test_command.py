@@ -12,6 +12,7 @@ The catalogue here is synthetic: one invented domain with one invented statement
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -23,9 +24,10 @@ from typing import Any
 
 import pytest
 
+from congruentia_benchmark import command
 from congruentia_benchmark._strict_json import canonical_bytes
 from congruentia_benchmark.catalogue import SCHEMA_ID, case_kind_slug
-from congruentia_benchmark.command import main
+from congruentia_benchmark.command import main, run
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT = "Two runs share one seed; the seed is the unit."
@@ -161,3 +163,62 @@ def test_an_unwritable_destination_returns_unavailable() -> None:
     assert main(["--help"], output=_Unwritable()) == 3
     assert main([], output=_Unwritable()) == 4
     assert main(["catalogue", "--help"], output=_Unwritable()) == 3
+
+
+PROCESS = "import sys; from congruentia_benchmark.command import run; sys.exit(run())"
+REFUSED_OUTPUT = [(["--help"], 3), (["catalogue", "--help"], 3), (["unknown"], 4)]
+
+
+def _process(
+    arguments: list[str], output: int | None, *, closed: bool = False
+) -> subprocess.CompletedProcess[str]:
+    """Run the command in a process of its own, on this standard output or on a closed one."""
+    command_line = [sys.executable, "-c", PROCESS, *arguments]
+    return subprocess.run(
+        ["/bin/sh", "-c", 'exec "$@" >&-', "sh", *command_line] if closed else command_line,
+        env={**os.environ, "PYTHONPATH": str(Path(command.__file__).parents[1])},
+        stdout=output,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+
+@pytest.mark.parametrize(("arguments", "code"), REFUSED_OUTPUT)
+def test_a_process_whose_output_is_refused_keeps_the_documented_exit_code(
+    arguments: list[str], code: int
+) -> None:
+    """End with 3 or higher, and without a word, on a full device, a broken pipe and a closed output."""
+    with Path("/dev/full").open("wb") as full:
+        results = [_process(arguments, full.fileno())]
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        results.append(_process(arguments, writer))
+    finally:
+        os.close(writer)
+    results.append(_process(arguments, None, closed=True))
+    assert [(result.returncode, result.stderr) for result in results] == [(code, "")] * 3
+
+
+@pytest.mark.parametrize(("arguments", "code"), REFUSED_OUTPUT)
+def test_run_empties_a_refused_output_and_reports_it(arguments: list[str], code: int) -> None:
+    """Return 3 or higher, and leave nothing behind that a later flush would refuse again."""
+    with Path("/dev/full").open("w", encoding="utf-8") as full:
+        with contextlib.redirect_stdout(full):
+            assert run(arguments) == code
+        full.flush()
+    with contextlib.redirect_stdout(None):
+        assert run(arguments) == code
+
+
+def test_run_writes_what_main_writes(tmp_path: Path) -> None:
+    """Return the code of ``main`` and write the same text when the output takes it."""
+    for arguments, code in ((["--help"], 0), (["catalogue", "--help"], 0), (["unknown"], 4)):
+        path = tmp_path / "output.txt"
+        with path.open("w", encoding="utf-8") as output, contextlib.redirect_stdout(output):
+            assert run(arguments) == code
+        expected = io.StringIO()
+        assert main(arguments, output=expected) == code
+        assert path.read_text(encoding="utf-8") == expected.getvalue()

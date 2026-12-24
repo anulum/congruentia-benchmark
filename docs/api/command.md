@@ -18,6 +18,6 @@ congruentia-benchmark catalogue cite CATALOGUE CITATION
 congruentia-benchmark --help
 ```
 
-Everything after the group name goes unchanged to that group, which prints one JSON report and chooses the exit code: 0 when verified, 2 when refused, 3 when an input is unavailable and 4 for an invalid invocation. A missing or unknown group is an invalid invocation. See the [catalogue reference](catalogue.md) for the `catalogue` group.
+Everything after the group name goes unchanged to that group, which prints one JSON report and chooses the exit code: 0 when verified, 2 when refused, 3 when an input is unavailable or the report cannot be written and 4 for an invalid invocation. A missing or unknown group is an invalid invocation. See the [catalogue reference](catalogue.md) for the `catalogue` group.
 
 ::: congruentia_benchmark.command

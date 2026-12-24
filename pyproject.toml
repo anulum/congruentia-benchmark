@@ -29,7 +29,7 @@ Issues = "https://github.com/anulum/congruentia-benchmark/issues"
 Changelog = "https://github.com/anulum/congruentia-benchmark/blob/main/CHANGELOG.md"
 
 [project.scripts]
-congruentia-benchmark = "congruentia_benchmark.command:main"
+congruentia-benchmark = "congruentia_benchmark.command:run"
 
 [dependency-groups]
 dev = [
