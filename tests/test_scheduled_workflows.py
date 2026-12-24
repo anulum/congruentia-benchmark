@@ -31,6 +31,7 @@ MAKEFILE = (ROOT / "Makefile").read_text(encoding="utf-8")
 COMPATIBILITY = ".github/workflows/compatibility.yml"
 BENCHMARKS = ".github/workflows/benchmarks.yml"
 FUZZING = ".github/workflows/fuzzing.yml"
+DOWNLOADS = ".github/workflows/downloads.yml"
 
 
 def _document(name: str) -> dict[object, Any]:
@@ -38,7 +39,7 @@ def _document(name: str) -> dict[object, Any]:
     return document
 
 
-@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS, FUZZING])
+@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS, FUZZING, DOWNLOADS])
 def test_the_actual_workflows_meet_their_exact_contracts(name: str) -> None:
     """Admit both real workflows with exactly the selected jobs."""
     document = _document(name)
@@ -47,7 +48,7 @@ def test_the_actual_workflows_meet_their_exact_contracts(name: str) -> None:
     assert set(document["jobs"]) == set(SCHEDULED_JOBS[Path(name).name])
 
 
-@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS])
+@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS, DOWNLOADS])
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -90,6 +91,24 @@ def test_the_fuzzing_job_takes_no_directory_of_the_runner_and_only_pinned_images
     document["jobs"]["validation"]["steps"][2]["uses"] = FUZZ_IMAGES[1].partition("@")[0] + ":v1"
     assert [issue.code for issue in check_scheduled_jobs(FUZZING, document["jobs"])] == [
         "validation_job_contract_changed"
+    ]
+
+
+def test_only_the_publish_job_of_the_download_series_may_write() -> None:
+    """Refuse write authority beside the locked tools, a second command beside git, and a run that is cancelled."""
+    document = _document(DOWNLOADS)
+    used = [step.get("uses", "").partition("@")[0] for step in document["jobs"]["publish"]["steps"]]
+    assert used == ["step-security/harden-runner", "actions/download-artifact", ""]
+    assert "permissions" not in document["jobs"]["series"]
+    document["concurrency"]["cancel-in-progress"] = True
+    assert [issue.code for issue in check_scheduled_workflow(DOWNLOADS, document)] == [
+        "scheduled_workflow_concurrency_not_selected"
+    ]
+    document["jobs"]["series"]["permissions"] = {"contents": "write"}
+    document["jobs"]["publish"]["steps"].append({"run": "make downloads"})
+    assert [issue.code for issue in check_scheduled_jobs(DOWNLOADS, document["jobs"])] == [
+        "series_job_contract_changed",
+        "publish_job_contract_changed",
     ]
 
 

@@ -749,6 +749,7 @@ def test_package_version_is_read_or_empty(tmp_path: Path) -> None:
 
 RELEASE_LINKS_ADMITTED = (
     "https://img.shields.io/pypi/v/congruentia-benchmark",
+    "https://img.shields.io/pypi/dm/congruentia-benchmark",
     "https://pypi.org/project/congruentia-benchmark/",
     "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0",
 )
@@ -782,6 +783,7 @@ RELEASE_LINK_BYPASSES = (
     "https://github.com/anulum/congruentia-benchmark/releases/tag/v0.1.0+local",
     "https://github.com/other-org/other-repo/releases/tag/v0.1.0",
     "https://img.shields.io/pypi/v/congruentia-benchmark-other",
+    "https://img.shields.io/pypi/dm/congruentia-benchmark-other",
     "https://img.shields.io/pypi/v/congruentia-benchmark/9.9.9",
     "https://pypi.org/project/congruentia-benchmark/9.9.9/",
     "https://pypi.org/project/congruentia-benchmark/?x=1",

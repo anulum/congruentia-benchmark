@@ -72,6 +72,7 @@ API_MODULES = frozenset(
         "site_workflow_rules",
         "scheduled_workflow_rules",
         "fuzz_checks",
+        "download_series",
         "release_statements",
         "release_workflow_rules",
         "measure",
@@ -110,8 +111,8 @@ FORBIDDEN_TEXT = re.compile(
     re.IGNORECASE,
 )
 # The public README carries three static support badges with live targets: GitHub Sponsors,
-# Buy Me a Coffee and the AGPL licence. After the release transition the PyPI version badge in
-# RELEASE_LINKS joins them. Any other shields image is refused.
+# Buy Me a Coffee and the AGPL licence. After the release transition the PyPI version and download
+# badges in RELEASE_LINKS join them. Any other shields image is refused.
 UNSUPPORTED_CLAIM = re.compile(
     r"10\.\d{4,9}/|doi\.org/|"
     r"img\.shields\.io/(?!badge/(?:"
@@ -131,6 +132,7 @@ UNSUPPORTED_CLAIM = re.compile(
 # that names no other package, version, extra or source. Every other form stays refused.
 RELEASE_LINKS = (
     "https://img.shields.io/pypi/v/congruentia-benchmark",
+    "https://img.shields.io/pypi/dm/congruentia-benchmark",
     "https://pypi.org/project/congruentia-benchmark/",
 )
 RELEASE_TAG_URL_PREFIX = "https://github.com/anulum/congruentia-benchmark/releases/tag/"

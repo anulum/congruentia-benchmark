@@ -158,6 +158,18 @@ benchmarks: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/reports
 	PYTHONPATH=src:tools $(PROJECT_ENVIRONMENT)/bin/python benchmarks/measure.py --output .tool-cache/reports/benchmarks.json
 
+# The branch of the download series: the remote's metrics, if there is one, with the newest figures on top. Nothing is pushed.
+.PHONY: downloads
+DOWNLOAD_STATISTICS ?= https://pypistats.org/api/packages
+downloads: $(PROJECT_ENVIRONMENT)/bin/python
+	mkdir -p .tool-cache/tmp
+	rm -rf .tool-cache/metrics-bundle
+	/usr/bin/git ls-remote --heads origin refs/heads/metrics > .tool-cache/tmp/metrics-branch
+	if test -s .tool-cache/tmp/metrics-branch; then /usr/bin/git fetch --quiet --no-tags origin +refs/heads/metrics:refs/heads/metrics; fi
+	name="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["name"])')"; \
+	/usr/bin/curl --silent --show-error --retry 5 --retry-max-time 240 --max-time 30 --max-filesize 1048576 --write-out '%{http_code} %{exitcode}\n' --output .tool-cache/tmp/downloads.json "$(DOWNLOAD_STATISTICS)/$$name/overall" > .tool-cache/tmp/downloads-status || test -s .tool-cache/tmp/downloads-status
+	$(PROJECT_ENVIRONMENT)/bin/python tools/download_series.py --root . --answer .tool-cache/tmp/downloads.json --status .tool-cache/tmp/downloads-status --output .tool-cache/metrics-bundle
+
 .PHONY: style semgrep changelog
 
 # Spelling, YAML, Markdown, prose and TOML form of every tracked file, and the changelog fragments' names and types.

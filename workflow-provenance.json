@@ -335,7 +335,9 @@
       "release-build.yml build",
       "release-build.yml rebuild",
       "release-build.yml sign",
-      "fuzzing.yml validation"
+      "fuzzing.yml validation",
+      "downloads.yml publish",
+      "downloads.yml series"
     ]
   },
   "residuals": [
@@ -346,7 +348,7 @@
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
-    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep, dependency-review, site publication, compatibility, benchmark, release build and fuzzing jobs have no recorded run yet and stay in audit mode until their runs record the endpoints. A hosted run in block mode is not qualified here.",
+    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep, dependency-review, site publication, compatibility, benchmark, release build, fuzzing and download jobs have no recorded run yet and stay in audit mode until their runs record the endpoints. A hosted run in block mode is not qualified here.",
     "The release build runs for a release only: its second build, its signing job and the diagnostic tool on the hosted image are not observed before the first release that uses them."
   ],
   "workflow_definitions_prepared": true,

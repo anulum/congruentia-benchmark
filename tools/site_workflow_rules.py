@@ -27,16 +27,37 @@ from workflow_rules import (
 
 SITE_TRIGGERS: dict[str, object] = {"push": {"branches": ["main"]}, "workflow_dispatch": {}}
 _RUN = expression("github.run_id") + "-" + expression("github.run_attempt")
-#: The token goes to git through its environment, so it is in no argument, file or remote address.
-PUSH_COMMAND = (
-    "git init --quiet site\n"
-    "cd site\n"
-    "git fetch --quiet ../site-bundle/site.bundle gh-pages\n"
-    "authorization=$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 --wrap=0)\n"
-    'export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"\n'
-    'export GIT_CONFIG_VALUE_0="Authorization: Basic $authorization"\n'
-    'git push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" FETCH_HEAD:refs/heads/gh-pages'
-)
+
+
+def push_command(name: str, branch: str) -> str:
+    """Return the command that pushes one branch out of its bundle as a fast-forward.
+
+    The token goes to git through its environment, so it is in no argument, file or remote address.
+
+    Parameters
+    ----------
+    name : str
+        The name of the bundle, of its directory and of the empty repository that receives it.
+    branch : str
+        The only branch that is pushed.
+
+    Returns
+    -------
+    str
+        The publish job's shell command.
+    """
+    return (
+        f"git init --quiet {name}\n"
+        f"cd {name}\n"
+        f"git fetch --quiet ../{name}-bundle/{name}.bundle {branch}\n"
+        "authorization=$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 --wrap=0)\n"
+        'export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"\n'
+        'export GIT_CONFIG_VALUE_0="Authorization: Basic $authorization"\n'
+        'git push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" FETCH_HEAD:refs/heads/' + branch
+    )
+
+
+PUSH_COMMAND = push_command("site", "gh-pages")
 SITE_JOBS: dict[str, dict[str, object]] = {
     "build": {
         "name": "Build the versioned site",

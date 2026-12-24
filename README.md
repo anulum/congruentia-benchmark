@@ -17,6 +17,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 [![Repository correctness](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml)
 [![Documentation](https://github.com/anulum/congruentia-benchmark/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/docs.yml)
 [![PyPI](https://img.shields.io/pypi/v/congruentia-benchmark)](https://pypi.org/project/congruentia-benchmark/)
+[![Downloads](https://img.shields.io/pypi/dm/congruentia-benchmark)](https://pypistats.org/packages/congruentia-benchmark)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-anulum-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anulum)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "0f4178db7e451332511d3b761a3ec5b862ef9927ecab37ace7f23314dce4291f"
+PROVENANCE_SHA256 = "44f2a8d2c42f199db9f3bbcb9f83ab5aec36d26437d1f2ac86b994e4d2669833"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -30,6 +30,7 @@ ROLES = {
     "compatibility.yml": "scheduled",
     "benchmarks.yml": "scheduled",
     "fuzzing.yml": "scheduled",
+    "downloads.yml": "scheduled",
     # Package publication exists only after the release transition; before it, both workflows refuse.
     **(
         {"publish.yml": "package-publication", "release-build.yml": "release-build"}

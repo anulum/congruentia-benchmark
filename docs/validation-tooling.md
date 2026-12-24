@@ -386,6 +386,16 @@ The check is `tools/fuzz_checks.py`. The tests run it on the documents worth kee
 
 ::: fuzz_checks
 
+## Package downloads
+
+The workflow `downloads.yml` asks pypistats.org once a day for the package's daily downloads and keeps them in one file on the branch `metrics`, because the service forgets a day after 180 days. Each line has a date, the downloads without the traffic of mirrors and those with it. Installations by automatic builds count in both, so the figures show a course and not a number of users.
+
+`make downloads` does the work and pushes nothing. It fetches the branch, asks for the figures with a bounded number of retries, joins them by date and leaves the branch with one more commit as a git bundle. A figure the service corrects is replaced, and a day it no longer has stays. The tool refuses an answer or a recorded file of another form, and a branch that holds any other path. When the service is down, the run ends without a change and the next one fills the gap; after thirty days without an answer it fails.
+
+As for the documentation site, the job that may write to the repository has no checkout and no tools: it receives the bundle, runs git and pushes `metrics` as a fast-forward.
+
+::: download_series
+
 ## Recorded reports
 
 `tests/test_report_snapshots.py` compares every report of the command with its text in `tests/__snapshots__`. A deliberate change of a report renews the text with `--snapshot-update`, and the difference is then reviewed with the change. The snapshot library writes these files as a whole, so they carry no source header; `REUSE.toml` attributes them, and the source check refuses one the library did not write.
@@ -400,13 +410,13 @@ The package supports exactly the CPython versions its workflows run, and its `re
 
 ## Workflow policy API
 
-Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review, site publication, compatibility, timing, release build and fuzzing jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
+Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review, site publication, compatibility, timing, release build, fuzzing and download jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
 
-Every workflow except the three publications and the release build is read-only. The policy holds each of them to read-only token authority,
+Every workflow except the four publications and the release build is read-only. The policy holds each of them to read-only token authority,
 the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
 pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.
 
-The Scorecard workflow is one exception; the documentation site, described above, and the package publication with its release build, described under the release steps, are the others. Publishing a result to the OpenSSF Scorecard service, which the
+The Scorecard workflow is one exception; the documentation site and the download series, described above, and the package publication with its release build, described under the release steps, are the others. Publishing a result to the OpenSSF Scorecard service, which the
 Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without
 top-level or job-level environment variables or defaults, and only with steps from its allow list, so the read-only
 contract cannot apply to it. The policy holds that one job to an exact shape instead:

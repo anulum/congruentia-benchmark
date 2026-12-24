@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# CONGRUENTIA-BENCHMARK — daily package downloads, kept on the branch metrics
+
+name: Package downloads
+'on':
+  schedule:
+  - cron: 37 6 * * *
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+env:
+  UV_LINK_MODE: hardlink
+  UV_CACHE_DIR: ${{ github.workspace }}/.tool-cache/uv-cache
+  TMPDIR: ${{ github.workspace }}/.tool-cache/tmp
+  PRE_COMMIT_HOME: ${{ github.workspace }}/.tool-cache/pre-commit
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  series:
+    name: Extend the series
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: ${{ github.ref == 'refs/heads/main' }}
+    outputs:
+      series-id: ${{ steps.series-upload.outputs.artifact-id }}
+    env:
+      CI_JOB_CLASS: package-downloads
+      CI_SOURCE_SCOPE: published-package
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Read the exact source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Prepare local cache directories
+      run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
+    - name: Select the verified uv release
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        version: 0.14.0
+        checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        python-version: 3.13.16
+        python-arch: x86_64
+        enable-cache: true
+        save-cache: false
+        cache-local-path: .tool-cache/uv-cache
+        cache-dependency-glob: |-
+          requirements-dev.txt
+          requirements-rejection.txt
+          pyproject.toml
+        download-from-astral-mirror: false
+    - name: Create the actual tooling environment
+      run: |-
+        uv venv --python 3.13.16 .venv
+        uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
+    - name: Ask for the figures and join them to the series
+      run: make downloads
+    - name: Hand the series to the publish job
+      id: series-upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: downloads-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .tool-cache/metrics-bundle/
+        if-no-files-found: ignore
+        retention-days: 30
+        include-hidden-files: true
+  publish:
+    name: Publish the series
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs:
+    - series
+    if: ${{ needs.series.outputs.series-id != '' }}
+    permissions:
+      contents: write  # push the branch metrics and nothing else
+    env:
+      CI_JOB_CLASS: series-publication
+      CI_SOURCE_SCOPE: joined-series
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Receive the series
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        artifact-ids: ${{ needs.series.outputs.series-id }}
+        path: metrics-bundle
+        merge-multiple: true
+        digest-mismatch: error
+    - name: Push the branch and nothing else
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |-
+        git init --quiet metrics
+        cd metrics
+        git fetch --quiet ../metrics-bundle/metrics.bundle metrics
+        authorization=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
+        export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"
+        export GIT_CONFIG_VALUE_0="Authorization: Basic $authorization"
+        git push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" FETCH_HEAD:refs/heads/metrics
