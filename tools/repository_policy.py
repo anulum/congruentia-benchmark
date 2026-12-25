@@ -148,6 +148,7 @@ REQUIRED_PATHS = frozenset(
         ".github/workflows/downloads.yml",
         "tests/test_download_series.py",
         "tools/download_series.py",
+        "tests/test_user_journeys.py",
         "tests/test_documentation.py",
         "tests/test_repository_inventory.py",
         "tests/test_preflight.py",
