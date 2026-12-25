@@ -21,6 +21,7 @@ from site_workflow_rules import push_command
 from workflow_rules import (
     DOWNLOAD_ARTIFACT,
     HARDEN_AUDIT_STEP,
+    HARDEN_STEPS,
     SETUP_UV,
     SETUP_UV_INPUTS,
     UPLOAD_ARTIFACT,
@@ -111,7 +112,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
                 "PACKAGE_PYTHON": expression("matrix.python-version"),
             },
             "steps": [
-                HARDEN_AUDIT_STEP,
+                HARDEN_STEPS["tooling"],
                 *_any_machine_steps(),
                 {"name": "Test the installed package", "run": "make package-tests"},
             ],
@@ -127,7 +128,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
                 "PACKAGE_LANE": "newest",
             },
             "steps": [
-                HARDEN_AUDIT_STEP,
+                HARDEN_STEPS["tooling"],
                 *build_steps(),
                 {"name": "Test the installed package", "run": "make package-tests"},
             ],
@@ -143,7 +144,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
                 "CI_SOURCE_SCOPE": "maintained-python-and-repository",
             },
             "steps": [
-                HARDEN_AUDIT_STEP,
+                HARDEN_STEPS["tooling"],
                 *build_steps(),
                 {"name": "Time the package", "run": "make benchmarks"},
                 {

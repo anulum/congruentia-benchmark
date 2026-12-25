@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from workflow_rules import (
     DOWNLOAD_ARTIFACT,
-    HARDEN_AUDIT_STEP,
     HARDEN_STEPS,
     UPLOAD_ARTIFACT,
     WorkflowIssue,
@@ -97,7 +96,7 @@ SITE_JOBS: dict[str, dict[str, object]] = {
         "permissions": {"contents": "write"},
         "env": {"CI_JOB_CLASS": "site-publication", "CI_SOURCE_SCOPE": "built-site"},
         "steps": [
-            HARDEN_AUDIT_STEP,
+            HARDEN_STEPS["site-publication"],
             {
                 "name": "Receive the site branch",
                 "uses": DOWNLOAD_ARTIFACT,
