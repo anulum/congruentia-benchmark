@@ -484,10 +484,8 @@ def test_command_refusal_unavailable_and_invocation(tmp_path: Path, catalogue: C
         assert _run(arguments) == (4, {"code": "invalid_arguments", "status": "invalid_invocation"})
 
 
-def test_command_help_and_process_arguments(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Print usage for help and read the process arguments when none are given."""
+def test_command_help() -> None:
+    """Print usage for help, alone and after each command."""
     for arguments in ([], ["verify"], ["cite"]):
         for flag in ("--help", "-h"):
             stream = io.StringIO()
@@ -495,11 +493,6 @@ def test_command_help_and_process_arguments(
             assert stream.getvalue().startswith(
                 "usage: congruentia-benchmark catalogue verify CATALOGUE"
             )
-    path = tmp_path / "catalogue.json"
-    path.write_bytes(encode(make_document()))
-    monkeypatch.setattr(sys, "argv", ["congruentia-benchmark", "verify", str(path)])
-    assert main() == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "verified"
 
 
 def test_a_catalogue_named_like_a_flag_is_read_through_its_folder(
@@ -513,7 +506,7 @@ def test_a_catalogue_named_like_a_flag_is_read_through_its_folder(
 
 
 def test_command_as_a_real_process(tmp_path: Path) -> None:
-    """Run the command in a child interpreter on a real file and a refused file."""
+    """Read the arguments of a child interpreter and write to its standard output, for a real and a refused file."""
     path = tmp_path / "catalogue.json"
     path.write_bytes(encode(make_document()))
     bad = tmp_path / "bad.json"

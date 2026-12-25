@@ -119,18 +119,8 @@ def test_the_catalogue_group_receives_the_remaining_arguments(tmp_path: Path) ->
     assert stream.getvalue().startswith("usage: congruentia-benchmark catalogue verify CATALOGUE\n")
 
 
-def test_process_arguments_and_standard_output(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Read the process arguments and write to standard output when none are given."""
-    path, _ = _catalogue(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["congruentia-benchmark", "catalogue", "verify", str(path)])
-    assert main() == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "verified"
-
-
 def test_the_command_in_a_child_interpreter(tmp_path: Path) -> None:
-    """Run the command module in a real child process, verified and refused."""
+    """Read the arguments of a real child process and write to its standard output, verified and refused."""
     path, _ = _catalogue(tmp_path)
     bad = tmp_path / "bad.json"
     bad.write_bytes(path.read_bytes() + b"\n")
