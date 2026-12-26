@@ -20,6 +20,7 @@ import io
 import json
 import os
 import random
+import socket
 import subprocess
 import sys
 import time
@@ -229,6 +230,13 @@ def test_every_catalogue_field_is_accepted() -> None:
     assert len(parse_catalogue(encode(make_document(rows))).rows) == 13
 
 
+@pytest.mark.parametrize("case_kind", ["\u212a", "\u0130", "\u212a \u0130", "---", "\u00e4"])
+def test_a_case_kind_needs_an_ascii_letter_or_digit_of_its_own(case_kind: str) -> None:
+    """Refuse a label whose slug would come only from a letter that lower case turns into ASCII."""
+    document = make_document([make_row("alpha-domain", case_kind, "rights", "Stated.")])
+    assert refusal(encode(document)) == "invalid_value"
+
+
 def _citation(catalogue: Catalogue, *row_ids: str) -> dict[str, JsonValue]:
     return {"catalogue_sha256": catalogue.catalogue_sha256, "row_ids": list(row_ids)}
 
@@ -295,6 +303,21 @@ def test_a_refusal_names_the_place_and_never_the_unexpected_field(catalogue: Cat
     assert error.value.detail == "catalogue.rows[0] has an unexpected field"
 
 
+def test_a_row_id_that_is_also_a_text_can_be_cited() -> None:
+    """Accept the id of a row that another row quotes as its text, and refuse that text elsewhere."""
+    quoted = "alpha-domain/timing-run/rights"
+    rows = [
+        make_row("alpha-domain", "Timing run", "rights", "Stated."),
+        make_row("alpha-domain", "Timing run", "uncertainty", quoted),
+    ]
+    catalogue = parse_catalogue(encode(make_document(rows)))
+    block = _citation(catalogue, quoted)
+    assert [row.row_id for row in verify_citation(catalogue, block).rows] == [quoted]
+    with pytest.raises(CatalogueError) as error:
+        verify_citation(catalogue, {**block, "note": quoted})
+    assert error.value.code == "row_restated"
+
+
 def test_a_text_split_over_two_strings_is_no_restatement(catalogue: Catalogue) -> None:
     """Find a row's text inside one string of the extra content, never across two of them."""
     text = catalogue.rows[0].text
@@ -337,8 +360,8 @@ def test_restated_row_inside_row_ids_is_refused(catalogue: Catalogue) -> None:
     assert error.value.code == "row_restated"
 
 
-def test_load_catalogue_from_real_files(tmp_path: Path) -> None:
-    """Load a regular file and refuse a link, a directory, a FIFO and an oversize file."""
+def test_load_catalogue_from_real_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Load a regular file and refuse a link, a directory, a FIFO, a socket and an oversize file."""
     path = tmp_path / "catalogue.json"
     path.write_bytes(encode(make_document()))
     assert load_catalogue(path).catalogue_sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
@@ -346,12 +369,20 @@ def test_load_catalogue_from_real_files(tmp_path: Path) -> None:
     link.symlink_to(path)
     fifo = tmp_path / "fifo"
     os.mkfifo(fifo)
+    # The address of a socket is short, so it is bound from inside the folder.
+    monkeypatch.chdir(tmp_path)
+    with socket.socket(socket.AF_UNIX) as listening:
+        listening.bind("socket")
+    folder = tmp_path / "folder"
+    folder.symlink_to(tmp_path)
+    assert load_catalogue(folder / path.name) == load_catalogue(path)
     large = tmp_path / "large.json"
     large.write_bytes(b" " * (MAX_CATALOGUE_BYTES + 1))
     for candidate, code in (
         (link, "not_regular_file"),
         (tmp_path, "not_regular_file"),
         (fifo, "not_regular_file"),
+        (tmp_path / "socket", "not_regular_file"),
         (large, "document_too_large"),
     ):
         with pytest.raises(CatalogueError) as error:

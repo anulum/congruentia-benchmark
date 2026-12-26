@@ -60,7 +60,7 @@ There is no validate, score or synthesise command, no registered case or report 
 | Fixture pair package | A passing record and a lossy mutation per rule, with hand-stated expectations |
 | Claim synthesis | A multi-record ceiling bound to its frozen scope, with lineage-disjoint replication counted on the declared unit |
 
-**Static imports:** only Probantia Admission. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
+**Static imports allowed by the design, none of them made yet:** only Probantia Admission. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
 
 **Records read without importing their code:**
 
@@ -69,7 +69,7 @@ There is no validate, score or synthesise command, no registered case or report 
 | Domain projects | case and report data packages and catalogue rows, as data |
 | Shared measurement contracts | the measured-quantity contract of the portfolio, consumed rather than redefined |
 
-**Downstream:** Probantia, Probantia Experiments, Probantia Registry and Probantia Agent Calibration import it.
+**Planned downstream:** Probantia, Probantia Experiments, Probantia Registry and Probantia Agent Calibration import it.
 
 **Explicit non-claims and operating boundaries:**
 

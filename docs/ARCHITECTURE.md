@@ -26,7 +26,7 @@ Foundation qualification is in progress.
 | --- | --- | --- |
 | Benchmark case | One scoped comparison | Observable, unit, window, reference and analysis edition, frozen before opening |
 | Benchmark report | Outcomes and their accounting | Cohort, separate missing, abstained and zero counts, exact losses |
-| Units and windows catalogue | Domain units of independence | One row per domain, signed off by that domain |
+| Units and windows catalogue | Domain units of independence | One row per domain, case kind and field; cited only after the domain signed off |
 | Fixture pair package | Conformance data | Passing record, lossy mutation and expected outcome per rule |
 | Claim synthesis | A bounded multi-record claim | Frozen scope digest, family counts on the declared unit, completeness against the roster |
 

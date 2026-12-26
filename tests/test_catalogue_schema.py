@@ -10,14 +10,21 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from jsonschema import Draft202012Validator
 
 from catalogue_documents import deleting, encode, make_document, setting
-from congruentia_benchmark.catalogue import FIELDS, SCHEMA_ID, CatalogueError, parse_catalogue
+from congruentia_benchmark.catalogue import (
+    FIELDS,
+    SCHEMA_ID,
+    CatalogueError,
+    RefusalCode,
+    parse_catalogue,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,6 +45,14 @@ def test_packaged_schema_equals_repository_schema() -> None:
     assert sorted(schema["properties"]["rows"]["items"]["properties"]["field"]["enum"]) == sorted(
         FIELDS
     )
+
+
+def test_the_reference_names_every_refusal_code() -> None:
+    """Keep the table of the catalogue reference equal to the codes the package declares."""
+    page = (ROOT / "docs" / "api" / "catalogue.md").read_text(encoding="utf-8")
+    strict, own = get_args(RefusalCode.__value__)
+    declared = sorted([*get_args(strict.__value__), *get_args(own)])
+    assert re.findall(r"^\| `(\w+)` \|", page, re.MULTILINE) == declared
 
 
 def test_json_schema_agrees_with_the_verifier() -> None:
@@ -70,6 +85,8 @@ def test_json_schema_agrees_with_the_verifier() -> None:
         (("rows", 0, "field_label"), ""),
         (("rows", 0, "field_label"), " \t"),
         (("rows", 0, "case_kind"), "---"),
+        (("rows", 0, "case_kind"), "\u212a"),
+        (("rows", 0, "case_kind"), "\u0130"),
         (("rows", 0, "row_id"), ""),
         (("rows", 0, "row_id"), "alpha-domain/lattice-sweep-exact-/observables"),
     ],

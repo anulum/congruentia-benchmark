@@ -135,6 +135,9 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 _EDITION = re.compile(r"(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})")
 _SLUG_SEPARATOR = re.compile(r"[^a-z0-9]+")
+# The JSON Schema asks for the same. ``str.lower`` turns U+212A and U+0130 into an ASCII letter, so a
+# label of these alone would have a slug and still be refused by the schema.
+_SLUG_CHARACTER = re.compile(r"[A-Za-z0-9]")
 # The characters that count as blank in a row's text and field label: the union of what Python's
 # ``str.isspace`` and ECMAScript's ``\s`` treat as white space. The JSON Schema uses the same class,
 # so the verifier and the schema agree on which text is blank.
@@ -233,7 +236,7 @@ class DomainSignOff:
 
 @dataclass(frozen=True, slots=True)
 class Catalogue:
-    """A verified catalogue edition."""
+    """A catalogue edition; one that :func:`parse_catalogue` returns is verified."""
 
     catalogue_id: str
     edition: str
@@ -365,11 +368,10 @@ def _row(value: JsonValue, where: str) -> CatalogueRow:
     field = _text(entry["field"], f"{where}.field")
     if field not in FIELDS:
         raise CatalogueError("field_not_catalogued", f"{where}.field is not a catalogue field")
-    slug = case_kind_slug(case_kind)
-    if not slug:
+    if _SLUG_CHARACTER.search(case_kind) is None:
         raise CatalogueError("invalid_value", f"{where}.case_kind has no slug characters")
     row_id = _text(entry["row_id"], f"{where}.row_id")
-    if row_id != f"{domain}/{slug}/{field}":
+    if row_id != f"{domain}/{case_kind_slug(case_kind)}/{field}":
         raise CatalogueError("row_id_mismatch", f"{where}.row_id is not domain/case-kind/field")
     text = _text(entry["text"], f"{where}.text")
     if not _NOT_BLANK.search(text):
@@ -466,7 +468,7 @@ def parse_catalogue(data: bytes) -> Catalogue:
     Examples
     --------
     A complete catalogue is in the module example. Bytes that are not one JSON value
-    are refused before anything else:
+    are refused before any rule of the catalogue is applied:
 
     >>> parse_catalogue(b"not json")
     Traceback (most recent call last):
@@ -496,6 +498,13 @@ def parse_catalogue(data: bytes) -> Catalogue:
     )
 
 
+# A symbolic link is not followed, and a socket cannot be opened at all.
+_NOT_REGULAR: dict[int | None, str] = {
+    errno.ELOOP: "the input path is a symbolic link",
+    errno.ENXIO: "the input path is not a regular file",
+}
+
+
 def _read_regular(path: Path, max_bytes: int) -> bytes:
     """Read at most ``max_bytes + 1`` bytes of one regular file, refusing links and non-files.
 
@@ -504,9 +513,10 @@ def _read_regular(path: Path, max_bytes: int) -> bytes:
     try:
         descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except OSError as error:
-        if error.errno == errno.ELOOP:
-            raise CatalogueError("not_regular_file", "the input path is a symbolic link") from error
-        raise
+        reason = _NOT_REGULAR.get(error.errno)
+        if reason is None:
+            raise
+        raise CatalogueError("not_regular_file", reason) from error
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise CatalogueError("not_regular_file", "the input path is not a regular file")
@@ -524,7 +534,8 @@ def load_catalogue(path: Path) -> Catalogue:
     Parameters
     ----------
     path : Path
-        A regular catalogue file; symbolic links are refused.
+        A regular catalogue file. A path that is itself a symbolic link is refused; a link among
+        the folders before it is followed.
 
     Returns
     -------
@@ -585,17 +596,19 @@ def _listed_strings(value: JsonValue) -> Iterator[str]:
 def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
     """Report whether a citation carries a row's text.
 
-    The two citation fields are compared exactly, because a digest or a row id is never a
-    restatement. Everything else (keys and values at any depth) restates a row when a string
-    contains a row's text.
+    The two citation fields are compared exactly, and a row id of the catalogue is never a
+    restatement, even when it is also the text of some row. Everything else (keys and values at any
+    depth) restates a row when a string contains a row's text.
     """
     texts = {row.text for row in catalogue.rows}
+    row_ids = {row.row_id for row in catalogue.rows}
     cited: list[JsonValue] = []
     other = value
     if isinstance(value, dict):
         cited = [item for key, item in value.items() if key in _CITATION_FIELDS]
         other = {key: item for key, item in value.items() if key not in _CITATION_FIELDS}
-    if any(string in texts for item in cited for string in _listed_strings(item)):
+    listed = (string for item in cited for string in _listed_strings(item))
+    if any(string in texts and string not in row_ids for string in listed):
         return True
     strings = _BETWEEN_STRINGS.join(_strings(other))
     return any(text in strings for text in texts)
@@ -619,8 +632,8 @@ def verify_citation(catalogue: Catalogue, citation: JsonValue) -> Citation:
     Raises
     ------
     CatalogueError
-        ``row_restated`` when the block carries a row's text anywhere,
-        ``unexpected_field`` for any other extra content, ``catalogue_digest_mismatch`` for another
+        ``row_restated`` when a string of the two fields is a row's text or any other key or value
+        contains one, ``unexpected_field`` for any other extra content, ``catalogue_digest_mismatch`` for another
         catalogue, ``empty_citation``, ``duplicate_row_citation``,
         ``unknown_row_id``, ``domain_not_signed_off`` and the shape refusals.
 
@@ -700,8 +713,8 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     Returns
     -------
     int
-        Zero when verified, 2 for a refusal, 3 for an unavailable input and 4
-        for an invalid invocation. Help exits zero.
+        Zero when verified, 2 for a refusal, 3 for an unavailable input or a report that cannot
+        be written and 4 for an invalid invocation. Help exits zero.
 
     Examples
     --------
