@@ -33,6 +33,8 @@ HEADER = "date," + ",".join(CATEGORIES)
 MAX_ANSWER_BYTES = 1 << 20
 #: A service that is down is asked again by the next run, but not without end: its window is 180 days.
 MAX_GAP = timedelta(days=30)
+#: curl's exit code for an answer over the size it was allowed to take.
+TOO_LARGE = "63"
 TRANSIENT = frozenset({"000", "408", "429", "500", "502", "503", "504"})
 IDENTITY = {
     f"GIT_{role}_{field}": value
@@ -283,6 +285,8 @@ def update(root: Path, answer: Path, status: Path, output: Path) -> str:
     parent, before = recorded_series(root, path)
     series = read_series(before)
     code, transfer = status.read_text(encoding="ascii").split()
+    if transfer == TOO_LARGE:
+        raise SeriesError("answer_too_large")
     if code in TRANSIENT or (code == "200" and transfer != "0"):
         oldest_allowed = (datetime.now(UTC).date() - MAX_GAP).isoformat()
         if max(series, default=oldest_allowed) < oldest_allowed:

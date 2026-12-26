@@ -135,6 +135,14 @@ def test_an_answer_without_news_leaves_no_commit_and_no_output(
     assert [path.parent.name for path in checkout.glob("run-*/output")] == ["run-1"]
 
 
+def test_an_answer_over_the_limit_is_refused_and_not_taken_for_silence(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Refuse the transfer that curl stopped at its size limit."""
+    assert _run(checkout, b"", "200 63") == 1
+    assert capsys.readouterr().err == "download series refused: answer_too_large\n"
+
+
 @pytest.mark.parametrize("status", ["000 7", "429 0", "503 0", "200 28"])
 def test_a_service_that_is_down_is_left_to_the_next_run(
     checkout: Path, status: str, capsys: pytest.CaptureFixture[str]
