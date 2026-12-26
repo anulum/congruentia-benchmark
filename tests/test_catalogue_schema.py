@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# CONGRUENTIA-BENCHMARK — the shipped JSON Schema beside the catalogue verifier
+"""Hold the shipped JSON Schema to the repository's copy and to the verifier's refusals."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from jsonschema import Draft202012Validator
+
+from catalogue_documents import deleting, encode, make_document, setting
+from congruentia_benchmark.catalogue import FIELDS, SCHEMA_ID, CatalogueError, parse_catalogue
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_packaged_schema_equals_repository_schema() -> None:
+    """Keep the packaged schema byte-identical to the repository's schema."""
+    repository = ROOT / "schemas" / f"{SCHEMA_ID}.schema.json"
+    packaged = (
+        ROOT
+        / "src"
+        / "congruentia_benchmark"
+        / "schemas"
+        / "units_and_windows_catalogue.v1.schema.json"
+    )
+    assert packaged.read_bytes() == repository.read_bytes()
+    schema = json.loads(repository.read_text(encoding="utf-8"))
+    assert schema["$id"] == SCHEMA_ID
+    assert sorted(schema["properties"]["rows"]["items"]["properties"]["field"]["enum"]) == sorted(
+        FIELDS
+    )
+
+
+def test_json_schema_agrees_with_the_verifier() -> None:
+    """Validate the synthetic catalogue with the JSON Schema and reject shape violations both ways."""
+    schema = json.loads((ROOT / "schemas" / f"{SCHEMA_ID}.schema.json").read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema)
+    Draft202012Validator.check_schema(schema)
+    assert list(validator.iter_errors(make_document())) == []
+    for change in (
+        setting(("rows", 0, "field"), "notes"),
+        setting(("rows", 0, "source", "path"), "private/x.md"),
+        setting(("domains", 0, "evidence_sha256"), None),
+        setting(("domains", 1, "status"), "approved"),
+        setting(("edition",), "1.0"),
+        deleting("rows"),
+    ):
+        document = make_document()
+        change(document)
+        assert list(validator.iter_errors(document)) != []
+        with pytest.raises(CatalogueError):
+            parse_catalogue(encode(document))
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("rows", 0, "text"), "   "),
+        (("rows", 0, "text"), "﻿"),
+        (("rows", 0, "text"), "\x1c"),
+        (("rows", 0, "field_label"), ""),
+        (("rows", 0, "field_label"), " \t"),
+        (("rows", 0, "case_kind"), "---"),
+        (("rows", 0, "row_id"), ""),
+        (("rows", 0, "row_id"), "alpha-domain/lattice-sweep-exact-/observables"),
+    ],
+)
+def test_the_schema_refuses_what_the_verifier_refuses(path: tuple[Any, ...], value: str) -> None:
+    """Keep the shipped JSON Schema from admitting rows the verifier refuses."""
+    schema = json.loads((ROOT / "schemas" / f"{SCHEMA_ID}.schema.json").read_text(encoding="utf-8"))
+    document = make_document()
+    setting(path, value)(document)
+    assert list(Draft202012Validator(schema).iter_errors(document)) != []
+    with pytest.raises(CatalogueError):
+        parse_catalogue(encode(document))

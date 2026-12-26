@@ -27,15 +27,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
 
+from catalogue_documents import deleting, encode, make_document, make_row, setting
 from congruentia_benchmark._strict_json import JsonValue, canonical_bytes
 from congruentia_benchmark.catalogue import (
     BLANK_CHARACTERS,
     FIELDS,
     MAX_CATALOGUE_BYTES,
     MAX_SLUG_LENGTH,
-    SCHEMA_ID,
     Catalogue,
     CatalogueError,
     case_kind_slug,
@@ -46,52 +45,6 @@ from congruentia_benchmark.catalogue import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = "e" * 64
-
-
-def make_row(domain: str, case_kind: str, field: str, text: str, line: int = 1) -> dict[str, Any]:
-    """Build one row whose id and text digest hold."""
-    return {
-        "row_id": f"{domain}/{case_kind_slug(case_kind)}/{field}",
-        "domain": domain,
-        "case_kind": case_kind,
-        "field": field,
-        "field_label": f"**{field}**",
-        "text": text,
-        "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        "source": {"sha256": "5" * 64, "line": line},
-    }
-
-
-def make_document(rows: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """Build a valid synthetic catalogue document in canonical order."""
-    if rows is None:
-        rows = [
-            make_row(
-                "alpha-domain", "Lattice sweep (exact)", "observables", "Energy per site, in J."
-            ),
-            make_row("alpha-domain", "Lattice sweep (exact)", "unit_of_independence", "One seed."),
-            make_row(
-                "beta-domain", "Timing run", "denominators", "Completed passes ≥ 3 of 5 – stated."
-            ),
-            make_row("beta-domain", "Timing run", "rights", 'Quote "as is"; line\nbreak.'),
-        ]
-    domains = sorted({row["domain"] for row in rows})
-    return {
-        "schema": SCHEMA_ID,
-        "catalogue_id": "units-and-windows",
-        "edition": "0.1.0",
-        "domains": [
-            {"domain": name, "status": "signed_off", "evidence_sha256": EVIDENCE}
-            for name in domains
-        ],
-        "rows": sorted(rows, key=lambda row: str(row["row_id"])),
-    }
-
-
-def encode(document: dict[str, Any]) -> bytes:
-    """Return the canonical bytes of a document."""
-    return canonical_bytes(document)
 
 
 def refusal(data: bytes) -> str:
@@ -148,50 +101,39 @@ def _mutated(change: Any) -> bytes:
     return encode(document)
 
 
-def _set(path: tuple[Any, ...], value: Any) -> Any:
-    def change(document: Any) -> None:
-        target = document
-        for key in path[:-1]:
-            target = target[key]
-        target[path[-1]] = value
-
-    return change
-
-
-def _delete(key: str) -> Any:
-    def change(document: Any) -> None:
-        del document[key]
-
-    return change
-
-
 @pytest.mark.parametrize(
     ("change", "code"),
     [
-        (_set(("schema",), "congruentia_benchmark.units_and_windows_catalogue.v2"), "wrong_schema"),
-        (_set(("catalogue_id",), "Units"), "invalid_value"),
-        (_set(("edition",), "1.0"), "invalid_value"),
-        (_set(("edition",), 1), "wrong_type"),
-        (_set(("domains",), {}), "wrong_type"),
-        (_set(("rows",), "rows"), "wrong_type"),
-        (_delete("rows"), "missing_field"),
-        (_set(("extra",), 1), "unexpected_field"),
-        (_set(("domains", 0), "alpha-domain"), "wrong_type"),
-        (_set(("domains", 0, "status"), "approved"), "invalid_value"),
-        (_set(("domains", 0, "evidence_sha256"), "E" * 64), "invalid_value"),
-        (_set(("domains", 0, "evidence_sha256"), None), "wrong_type"),
-        (_set(("rows", 0, "field"), "notes"), "field_not_catalogued"),
-        (_set(("rows", 0, "case_kind"), "!!!"), "invalid_value"),
-        (_set(("rows", 0, "row_id"), "alpha-domain/lattice-sweep/observables"), "row_id_mismatch"),
-        (_set(("rows", 0, "text"), "   "), "empty_text"),
-        (_set(("rows", 0, "text"), "Energy per site, in K."), "row_text_digest_mismatch"),
-        (_set(("rows", 0, "text_sha256"), "0" * 63), "invalid_value"),
-        (_set(("rows", 0, "field_label"), None), "wrong_type"),
-        (_set(("rows", 0, "source", "line"), 0), "invalid_value"),
-        (_set(("rows", 0, "source", "line"), "3"), "wrong_type"),
-        (_set(("rows", 0, "source", "line"), True), "wrong_type"),
-        (_set(("rows", 0, "source", "sha256"), "5" * 65), "invalid_value"),
-        (_set(("rows", 0, "source", "path"), "private/x.md"), "unexpected_field"),
+        (
+            setting(("schema",), "congruentia_benchmark.units_and_windows_catalogue.v2"),
+            "wrong_schema",
+        ),
+        (setting(("catalogue_id",), "Units"), "invalid_value"),
+        (setting(("edition",), "1.0"), "invalid_value"),
+        (setting(("edition",), 1), "wrong_type"),
+        (setting(("domains",), {}), "wrong_type"),
+        (setting(("rows",), "rows"), "wrong_type"),
+        (deleting("rows"), "missing_field"),
+        (setting(("extra",), 1), "unexpected_field"),
+        (setting(("domains", 0), "alpha-domain"), "wrong_type"),
+        (setting(("domains", 0, "status"), "approved"), "invalid_value"),
+        (setting(("domains", 0, "evidence_sha256"), "E" * 64), "invalid_value"),
+        (setting(("domains", 0, "evidence_sha256"), None), "wrong_type"),
+        (setting(("rows", 0, "field"), "notes"), "field_not_catalogued"),
+        (setting(("rows", 0, "case_kind"), "!!!"), "invalid_value"),
+        (
+            setting(("rows", 0, "row_id"), "alpha-domain/lattice-sweep/observables"),
+            "row_id_mismatch",
+        ),
+        (setting(("rows", 0, "text"), "   "), "empty_text"),
+        (setting(("rows", 0, "text"), "Energy per site, in K."), "row_text_digest_mismatch"),
+        (setting(("rows", 0, "text_sha256"), "0" * 63), "invalid_value"),
+        (setting(("rows", 0, "field_label"), None), "wrong_type"),
+        (setting(("rows", 0, "source", "line"), 0), "invalid_value"),
+        (setting(("rows", 0, "source", "line"), "3"), "wrong_type"),
+        (setting(("rows", 0, "source", "line"), True), "wrong_type"),
+        (setting(("rows", 0, "source", "sha256"), "5" * 65), "invalid_value"),
+        (setting(("rows", 0, "source", "path"), "private/x.md"), "unexpected_field"),
     ],
 )
 def test_schema_refusals(change: Any, code: str) -> None:
@@ -527,45 +469,6 @@ def test_command_as_a_real_process(tmp_path: Path) -> None:
         assert json.loads(result.stdout)["status"] == status
 
 
-def test_packaged_schema_equals_repository_schema() -> None:
-    """Keep the packaged schema byte-identical to the repository's schema."""
-    repository = ROOT / "schemas" / f"{SCHEMA_ID}.schema.json"
-    packaged = (
-        ROOT
-        / "src"
-        / "congruentia_benchmark"
-        / "schemas"
-        / "units_and_windows_catalogue.v1.schema.json"
-    )
-    assert packaged.read_bytes() == repository.read_bytes()
-    schema = json.loads(repository.read_text(encoding="utf-8"))
-    assert schema["$id"] == SCHEMA_ID
-    assert sorted(schema["properties"]["rows"]["items"]["properties"]["field"]["enum"]) == sorted(
-        FIELDS
-    )
-
-
-def test_json_schema_agrees_with_the_verifier() -> None:
-    """Validate the synthetic catalogue with the JSON Schema and reject shape violations both ways."""
-    schema = json.loads((ROOT / "schemas" / f"{SCHEMA_ID}.schema.json").read_text(encoding="utf-8"))
-    validator = Draft202012Validator(schema)
-    Draft202012Validator.check_schema(schema)
-    assert list(validator.iter_errors(make_document())) == []
-    for change in (
-        _set(("rows", 0, "field"), "notes"),
-        _set(("rows", 0, "source", "path"), "private/x.md"),
-        _set(("domains", 0, "evidence_sha256"), None),
-        _set(("domains", 1, "status"), "approved"),
-        _set(("edition",), "1.0"),
-        _delete("rows"),
-    ):
-        document = make_document()
-        change(document)
-        assert list(validator.iter_errors(document)) != []
-        with pytest.raises(CatalogueError):
-            parse_catalogue(encode(document))
-
-
 @pytest.mark.parametrize(
     ("case_kind", "slug"),
     [
@@ -598,30 +501,7 @@ def test_blank_characters_are_python_and_ecmascript_white_space() -> None:
 )
 def test_a_blank_label_or_text_is_refused(path: tuple[Any, ...], value: str) -> None:
     """Refuse a row whose field label or text holds only blank characters."""
-    assert refusal(_mutated(_set(path, value))) == "empty_text"
-
-
-@pytest.mark.parametrize(
-    ("path", "value"),
-    [
-        (("rows", 0, "text"), "   "),
-        (("rows", 0, "text"), "﻿"),
-        (("rows", 0, "text"), "\x1c"),
-        (("rows", 0, "field_label"), ""),
-        (("rows", 0, "field_label"), " \t"),
-        (("rows", 0, "case_kind"), "---"),
-        (("rows", 0, "row_id"), ""),
-        (("rows", 0, "row_id"), "alpha-domain/lattice-sweep-exact-/observables"),
-    ],
-)
-def test_the_schema_refuses_what_the_verifier_refuses(path: tuple[Any, ...], value: str) -> None:
-    """Keep the shipped JSON Schema from admitting rows the verifier refuses."""
-    schema = json.loads((ROOT / "schemas" / f"{SCHEMA_ID}.schema.json").read_text(encoding="utf-8"))
-    document = make_document()
-    _set(path, value)(document)
-    assert list(Draft202012Validator(schema).iter_errors(document)) != []
-    with pytest.raises(CatalogueError):
-        parse_catalogue(encode(document))
+    assert refusal(_mutated(setting(path, value))) == "empty_text"
 
 
 @pytest.mark.parametrize(

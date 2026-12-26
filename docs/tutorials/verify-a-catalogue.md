@@ -14,7 +14,7 @@ This page takes a few minutes. It writes a small catalogue, verifies it, cites o
 
 ## Install the package
 
-With CPython 3.13.16 or a later 3.13 release:
+With CPython 3.13.16 or later, up to 3.15:
 
 ```text
 pip install congruentia-benchmark

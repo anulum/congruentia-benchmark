@@ -6,6 +6,7 @@
         "coverage_scope": "src/congruentia_benchmark",
         "test_modules": [
           "tests/test_catalogue.py",
+          "tests/test_catalogue_schema.py",
           "tests/test_command.py",
           "tests/test_strict_json.py"
         ],
@@ -40,6 +41,6 @@
   "repository_name": "CONGRUENTIA-BENCHMARK",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "45c2297915d2dc2d7e971a2ffd9f77161c1faeab67427a3d6669e50d908b18f1"
+    "sha256": "f2aaec7753831c48b1327c83dc756f400e464eb473605e7f6a71318f24afa762"
   }
 }
