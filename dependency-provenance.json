@@ -1279,8 +1279,8 @@
         }
       ],
       "active_extras": [],
-      "installed_metadata_path": "hypothesis-6.178.0.dist-info/METADATA",
-      "installed_metadata_sha256": "8095461634e6a0180d7111f549fced3dbc100ac45ccb81ffd4398da7ee1d8fd5",
+      "installed_metadata_path": "hypothesis-6.179.0.dist-info/METADATA",
+      "installed_metadata_sha256": "04f1a241b09a5dca2948b64892c42f600fd8eb0f587b707eac381f7bab74a6c6",
       "licence_classifiers": [],
       "licence_expression": "MPL-2.0",
       "licence_label": null,
@@ -1322,14 +1322,14 @@
       "requires_python": ">=3.11",
       "role": "direct",
       "source_artifact": {
-        "bytes": 1513449,
-        "filename": "hypothesis-6.178.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 1516719,
+        "filename": "hypothesis-6.179.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
         "kind": "bdist_wheel",
-        "sha256": "9105c3f628d8ba9057a2ad29c67fcbd441cf2d9a4bcb7fe58f73cc492a7b35b7",
-        "url": "https://files.pythonhosted.org/packages/5d/e6/0a4cf7dea26309864c401289ad9055fd2768682b35cc38f42ef4813df147/hypothesis-6.178.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        "sha256": "5cf10e01eb51aa63fa818cf8b7ac25f00d0c371bd48b07453b5201abdd353d12",
+        "url": "https://files.pythonhosted.org/packages/5c/3f/967133cb9effd3296e33fc82fd8de4bbe85f0d8b3cf4e39dd113e85e011c/hypothesis-6.179.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
       },
-      "source_metadata_observation_sha256": "a1144fbd57dc68d7d1eab38218091cec383cc468d7eb0fea405121891bddf6d8",
-      "version": "6.178.0"
+      "source_metadata_observation_sha256": "e9db59da6153b5bf017650e4a05ccd2ef356588537a7334aec26f8892885d711",
+      "version": "6.179.0"
     },
     {
       "active_dependencies": [
@@ -5849,16 +5849,16 @@
       ".pre-commit-config.yaml": "fe63b87bdd85aef49eba9e70011a044b36f95e1d950fa0a805815bd4473c5294",
       "Makefile": "88f5a79e6a4b1bf68934912343f5f90d5e545ce65e6276c0c694ae6e5e1d2cc8",
       "native-tool-provenance.json": "c285538d190d23a007c373c2e15ef9e9036d91add1bb4440cfe86ac096012bf2",
-      "pyproject.toml": "f5658bc5f1744928e3ffcef03877960d966778a85cc030c9ca5e01fe4452be94",
-      "requirements-dev.in": "f5b1f974bf1e03d1c2769f5fc6e3debb38ba51882bc1d9ae21c1f7c62d7ee051",
-      "requirements-dev.txt": "429021c820000d0bb16be1177514c3031d2275a92e732d2cb59ad90fc1dab8c3",
+      "pyproject.toml": "5746057f8c675dc35fadb765456b270c3d609931760132f793ab573d3be1f4ca",
+      "requirements-dev.in": "c1ae85648df12aaa407fe79854a58e0ee355ba0f6b4c9364380cda9fb7aac981",
+      "requirements-dev.txt": "6e2ebec06ad3690ddb21495522997ca8fe9ad4e1c6c576d6bfe91aded5ef7974",
       "requirements-diffoscope.in": "36546709f7e5b112f524774508e1ebffe664bc707925bdc7e08d57241817426a",
       "requirements-diffoscope.txt": "58300bf4706d8e924a7bef372b9aeef4098ab629754762ad635f09912a6c3df4",
       "requirements-fuzz.in": "2bb194697c9e3b6f0af094080eb16f0c12917abab227d91caa13d7f2182480f2",
       "requirements-fuzz.txt": "d4818564ae52d34d487f33b759f60586a77259a7b3d1ae2a985bb8f31963854b",
       "requirements-rejection.in": "7cc7e29f198336c128b795fb070310916d103ce7bb39dfad9b4e7a4e3bbc63cb",
       "requirements-rejection.txt": "a0c2dd576e47c98619477377771c4822fdd62fbc46514e02ac302ca04c4f7fbd",
-      "workflow-provenance.json": "15d0234dda4ce938a1093667154000c1cc537869642af81f6445f1efc53de067"
+      "workflow-provenance.json": "a2b31b34c7bd1e8025142d94f442bc67390bf0427d297c33757a8647987b8c0f"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -5989,7 +5989,7 @@
       "docutils-0.23.2.dist-info/METADATA": "23ce7d37a2be8fa4ae181399cb0f71114e73077f09efa8d0c1d9944a3ef9da07",
       "fastjsonschema-2.22.3.dist-info/METADATA": "89efd1044f18a61988fcd02eed0d1e307e5d2027f2c43aac1068e1463afca3b7",
       "grimp-3.21.dist-info/METADATA": "b0fce41017812be938dd21928ac5d142e79a9e3d9ccc039a68bd1e05defc7bbe",
-      "hypothesis-6.178.0.dist-info/METADATA": "8095461634e6a0180d7111f549fced3dbc100ac45ccb81ffd4398da7ee1d8fd5",
+      "hypothesis-6.179.0.dist-info/METADATA": "04f1a241b09a5dca2948b64892c42f600fd8eb0f587b707eac381f7bab74a6c6",
       "id-1.6.1.dist-info/METADATA": "5df85d87132487ef5ec3f6e7484595df23c6b088b97eb7eff35447d56c7cba24",
       "import_linter-2.18.dist-info/METADATA": "f93b5f6d8d2f2310f9e46e49acc443bedb24d092c654807ffd601a89023e25ed",
       "jaraco.classes-3.4.0.dist-info/METADATA": "2e6b102232edd45ae1bb8a6b4091fd40cf3201a6bb6fd4bc97c5e8cd765a44b8",
