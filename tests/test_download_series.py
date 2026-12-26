@@ -143,7 +143,9 @@ def test_an_answer_over_the_limit_is_refused_and_not_taken_for_silence(
     assert capsys.readouterr().err == "download series refused: answer_too_large\n"
 
 
-@pytest.mark.parametrize("status", ["000 7", "429 0", "503 0", "200 28"])
+@pytest.mark.parametrize(
+    "status", ["000 7", "408 0", "429 0", "500 0", "502 0", "503 0", "504 0", "200 28"]
+)
 def test_a_service_that_is_down_is_left_to_the_next_run(
     checkout: Path, status: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -160,10 +162,12 @@ def test_a_service_that_is_down_is_left_to_the_next_run(
 def test_a_long_silence_and_a_refused_request_are_failures(
     checkout: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Report an outage that outlasts the gap allowed, and an answer that says no."""
-    old = (datetime.now(UTC).date() - timedelta(days=40)).isoformat()
-    assert _run(checkout, _answer(("with_mirrors", old, 1))) == 0
-    assert _run(checkout, b"", "503 0") == 1
+    """Report an outage of more than thirty days, not a shorter one, and an answer that says no."""
+    today = datetime.now(UTC).date()
+    for age, expected in ((31, 1), (29, 0)):
+        day = (today - timedelta(days=age)).isoformat()
+        assert _run(checkout, _answer(("with_mirrors", day, 1))) == 0
+        assert _run(checkout, b"", "503 0") == expected
     assert _run(checkout, b"404", "404 0") == 1
     assert capsys.readouterr().err.splitlines() == [
         "download series refused: service_silent_for_too_long",

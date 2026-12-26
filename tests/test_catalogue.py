@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import io
+import itertools
 import json
 import os
 import random
@@ -209,16 +210,15 @@ def test_row_text_change_without_digest_is_refused_property() -> None:
         assert refusal(encode(document)) == "row_text_digest_mismatch"
 
 
-def test_input_order_permutation_gives_identical_bytes_property() -> None:
-    """Build identical bytes and digest from any permutation of the input rows."""
-    rows = make_document()["rows"]
-    expected = encode(make_document(rows))
-    rng = random.Random(11)
-    for _ in range(30):
-        shuffled = copy.deepcopy(rows)
-        rng.shuffle(shuffled)
-        assert encode(make_document(shuffled)) == expected
-    assert parse_catalogue(expected).catalogue_sha256 == hashlib.sha256(expected).hexdigest()
+def test_only_one_order_of_the_rows_is_accepted() -> None:
+    """Refuse every permutation of the rows but one, so a catalogue has one digest."""
+    document = make_document()
+    first, *others = itertools.permutations(document["rows"])
+    data = encode({**document, "rows": list(first)})
+    assert parse_catalogue(data).catalogue_sha256 == hashlib.sha256(data).hexdigest()
+    assert len(others) == 23
+    for rows in others:
+        assert refusal(encode({**document, "rows": list(rows)})) == "rows_not_in_canonical_order"
 
 
 def test_every_catalogue_field_is_accepted() -> None:
@@ -440,6 +440,9 @@ def test_command_refusal_unavailable_and_invocation(tmp_path: Path, catalogue: C
     duplicate = tmp_path / "duplicate.json"
     duplicate.write_text('{"row_ids":[],"row_ids":[]}')
     assert _run(["cite", str(path), str(duplicate)])[1]["code"] == "duplicate_key"
+    linked = tmp_path / "linked.json"
+    linked.symlink_to(restated)
+    assert _run(["cite", str(path), str(linked)])[1]["code"] == "not_regular_file"
     assert _run(["verify", str(tmp_path / "missing.json")]) == (
         3,
         {"code": "input_unavailable", "status": "unavailable"},
