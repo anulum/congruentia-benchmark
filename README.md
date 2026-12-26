@@ -16,6 +16,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 [![Repository correctness](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/ci.yml)
 [![Documentation](https://github.com/anulum/congruentia-benchmark/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/anulum/congruentia-benchmark/actions/workflows/docs.yml)
+[![Coverage](https://codecov.io/gh/anulum/congruentia-benchmark/graph/badge.svg)](https://codecov.io/gh/anulum/congruentia-benchmark)
 [![PyPI](https://img.shields.io/pypi/v/congruentia-benchmark)](https://pypi.org/project/congruentia-benchmark/)
 [![Downloads](https://img.shields.io/pypi/dm/congruentia-benchmark)](https://pypistats.org/packages/congruentia-benchmark)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
