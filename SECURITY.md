@@ -12,7 +12,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 
 Security fixes target the newest release on PyPI; earlier releases and development states are not supported. The repository runs no hosted service, and no version is represented as independently assessed.
 
-From the next release on, each release carries this policy and its known vulnerabilities as files that programs can read; see [Releasing](https://github.com/anulum/congruentia-benchmark/blob/main/RELEASING.md).
+From 0.1.2 on, each release carries this policy and its known vulnerabilities as files that programs can read; see [Releasing](https://github.com/anulum/congruentia-benchmark/blob/main/RELEASING.md).
 
 Report a suspected vulnerability privately to Miroslav Šotek at protoscience@anulum.li. Include the affected source revision, environment and a bounded description of the observable behaviour. Do not post credentials, restricted domain data, target data or sensitive files in a public report.
 

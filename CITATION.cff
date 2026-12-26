@@ -8,8 +8,8 @@
 cff-version: 1.2.0
 message: Cite this release when using the software or its architectural material.
 title: Congruentia Benchmark
-version: 0.1.1
-date-released: '2026-12-06'
+version: 0.1.2
+date-released: '2026-12-26'
 doi: 10.5281/zenodo.24906553
 authors:
   - family-names: Šotek
