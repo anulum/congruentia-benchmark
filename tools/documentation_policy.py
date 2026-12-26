@@ -125,6 +125,16 @@ FORBIDDEN_TEXT = re.compile(
 # The public README carries three static support badges with live targets: GitHub Sponsors,
 # Buy Me a Coffee and the AGPL licence. After the release transition the PyPI version and download
 # badges in RELEASE_LINKS join them. Any other shields image is refused.
+#
+# An install command is looked for on one line, or on lines joined by a backslash: one of these installers, its options
+# with their values, and then this package, by its name or from a Git address.
+COMMAND_GAP = r"(?:[^\S\n]|\\[^\S\n]*\n)+"
+_INSTALLER = (
+    rf"(?:pip[\d.]*(?:{COMMAND_GAP}--?[\w-]+)*{COMMAND_GAP}install|pipx{COMMAND_GAP}(?:install|run)"
+    rf"|uv{COMMAND_GAP}(?:add|tool{COMMAND_GAP}(?:install|run))|uvx"
+    rf"|(?:conda|mamba){COMMAND_GAP}install|(?:poetry|pdm){COMMAND_GAP}add)"
+)
+_OPTIONS = rf"(?:{COMMAND_GAP}--?[\w-]+(?:(?:=|{COMMAND_GAP})[^\s-]\S*)?)*"
 UNSUPPORTED_CLAIM = re.compile(
     r"10\.\d{4,9}/|doi\.org/|"
     r"img\.shields\.io/(?!badge/(?:"
@@ -132,7 +142,7 @@ UNSUPPORTED_CLAIM = re.compile(
     r"|Buy%20Me%20a%20Coffee-anulum-ffdd00\?logo=buymeacoffee&logoColor=black"
     r"|License-AGPL_v3-blue\.svg)\Z)|/releases/tag/|"
     r"pypi\.org/project/congruentia[-_]benchmark|"
-    r"(?:(?:pipx?|pip3|uv\s+tool)\s+install|uv\s+add|uvx)(?:\s+(?!\.\s)\S+){0,8}?\s+[\"'`]?"
+    rf"{_INSTALLER}{_OPTIONS}{COMMAND_GAP}[\"'`]?(?:git\+\S+/)?"
     r"congruentia[-_]benchmark|"
     r"congruentia-benchmark\s+(?:validate|score|synthesise)\b",
     re.IGNORECASE,
@@ -142,7 +152,8 @@ UNSUPPORTED_CLAIM = re.compile(
 # admitted. A link (href or src) is admitted only when its whole value is one of RELEASE_LINKS or this
 # repository's release tag of the declared package version (RELEASE_TAG_URL_PREFIX plus ``v`` and the
 # version). Visible text admits only the install commands in RELEASE_COMMANDS, each as a whole command
-# that names no other package, version, extra or source. Every other form stays refused.
+# without a version, extra, source or option. The other commands UNSUPPORTED_CLAIM knows stay refused. A second
+# package after the name is not noticed: in a sentence it looks like the next word.
 RELEASE_LINKS = (
     "https://img.shields.io/pypi/v/congruentia-benchmark",
     "https://img.shields.io/pypi/dm/congruentia-benchmark",

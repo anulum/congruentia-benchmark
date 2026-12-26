@@ -62,9 +62,13 @@ def catalogue() -> Catalogue:
     return parse_catalogue(encode(make_document()))
 
 
-def test_valid_catalogue(catalogue: Catalogue) -> None:
-    """Verify the synthetic catalogue and expose its identity and rows."""
+def test_valid_catalogue() -> None:
+    """Verify the synthetic catalogue and expose its identity and rows.
+
+    The test reads it itself and stands first: a changed guard that refuses it then fails a test, not only a fixture.
+    """
     data = encode(make_document())
+    catalogue = parse_catalogue(data)
     assert catalogue.catalogue_sha256 == hashlib.sha256(data).hexdigest()
     assert catalogue.catalogue_id == "units-and-windows"
     assert catalogue.edition == "0.1.0"

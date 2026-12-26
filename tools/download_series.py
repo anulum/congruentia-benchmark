@@ -284,8 +284,11 @@ def update(root: Path, answer: Path, status: Path, output: Path) -> str:
     path = f"downloads/{distribution}.csv"
     parent, before = recorded_series(root, path)
     series = read_series(before)
-    code, transfer = status.read_text(encoding="ascii").split()
-    if transfer == TOO_LARGE:
+    fields = status.read_text(encoding="ascii", errors="replace").split()
+    if len(fields) != 2:
+        raise SeriesError("status_malformed")
+    code, transfer = fields
+    if code == "200" and transfer == TOO_LARGE:
         raise SeriesError("answer_too_large")
     if code in TRANSIENT or (code == "200" and transfer != "0"):
         oldest_allowed = (datetime.now(UTC).date() - MAX_GAP).isoformat()
