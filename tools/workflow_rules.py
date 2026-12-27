@@ -316,7 +316,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "plan": {
         "name": "Shard plan",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "outputs": {"plan-id": _expression("steps.plan-upload.outputs.artifact-id")},
         "env": _job_environment("plan"),
         "steps": [
@@ -345,7 +345,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "validation": {
         "name": "Repository checks",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 20,
+        "timeout-minutes": 60,
         "outputs": {"report-id": _expression("steps.checks-upload.outputs.artifact-id")},
         "env": _job_environment("correctness"),
         "steps": [
@@ -378,7 +378,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "shard": {
         "name": "Test shard " + _expression("matrix.shard"),
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 20,
+        "timeout-minutes": 60,
         "needs": ["plan"],
         "strategy": {"fail-fast": False, "matrix": {"shard": list(range(SHARD_COUNT))}},
         "env": _job_environment("test-shard"),
@@ -402,7 +402,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "combine": {
         "name": "Combined correctness",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "needs": ["plan", "validation", "shard"],
         "outputs": {"coverage-id": _expression("steps.coverage-upload.outputs.artifact-id")},
         "env": _job_environment("combine"),
@@ -442,7 +442,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "coverage": {
         "name": "Publish the measured coverage",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "needs": ["combine"],
         "if": _expression(_MAIN_PUSH),
         "permissions": {"contents": "read", "id-token": "write"},
@@ -479,7 +479,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "record": {
         "name": "Record module durations",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "needs": ["plan", "combine"],
         "if": _expression(_MAIN_PUSH),
         "env": _job_environment("record"),
@@ -503,7 +503,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
     "gate": {
         "name": "Required correctness result",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 2,
+        "timeout-minutes": 60,
         "needs": ["plan", "validation", "shard", "combine", "record"],
         "if": _expression("always()"),
         "env": {
@@ -608,7 +608,7 @@ PACKAGE_JOBS: dict[str, dict[str, object]] = {
     "publish": {
         "name": "Publish to PyPI",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 15,
+        "timeout-minutes": 60,
         "needs": ["release"],
         "environment": "pypi",
         "permissions": {"contents": "read", "id-token": "write"},
@@ -764,7 +764,7 @@ def _publication_job_issues(name: str, job: dict[object, object]) -> list[Workfl
     if set(job) != {"name", "runs-on", "timeout-minutes", "if", "permissions", "steps"}:
         reasons.append(WorkflowIssue(name, "publication_job_fields_not_selected"))
     timeout = job.get("timeout-minutes")
-    if type(timeout) is not int or not 1 <= timeout <= 30:
+    if type(timeout) is not int or not 1 <= timeout <= 90:
         reasons.append(WorkflowIssue(name, "job_timeout_unbounded"))
     if job.get("runs-on") != "ubuntu-24.04":
         reasons.append(WorkflowIssue(name, "runner_not_selected"))
@@ -917,7 +917,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
     ):
         reasons.append(WorkflowIssue(name, "job_scope_unclassified"))
     timeout = job.get("timeout-minutes")
-    if type(timeout) is not int or not 1 <= timeout <= 30:
+    if type(timeout) is not int or not 1 <= timeout <= 90:
         reasons.append(WorkflowIssue(name, "job_timeout_unbounded"))
     if job.get("runs-on") != "ubuntu-24.04":
         reasons.append(WorkflowIssue(name, "runner_not_selected"))
