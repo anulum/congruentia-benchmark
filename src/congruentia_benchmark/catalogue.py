@@ -606,12 +606,13 @@ def _restates(value: JsonValue, catalogue: Catalogue) -> bool:
     """
     texts = {row.text for row in catalogue.rows}
     row_ids = {row.row_id for row in catalogue.rows}
-    cited: list[JsonValue] = []
+    members: list[JsonValue] = []
     other = value
     if isinstance(value, dict):
-        cited = [item for key, item in value.items() if key in _CITATION_FIELDS]
+        # A text of a row in any other field is found below as well.
+        members = list(value.values())
         other = {key: item for key, item in value.items() if key not in _CITATION_FIELDS}
-    listed = (string for item in cited for string in _listed_strings(item))
+    listed = (string for item in members for string in _listed_strings(item))
     if any(string in texts and string not in row_ids for string in listed):
         return True
     strings = _BETWEEN_STRINGS.join(_strings(other))
