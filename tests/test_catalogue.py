@@ -32,6 +32,7 @@ from typing import Any
 
 import pytest
 
+import congruentia_benchmark
 from catalogue_documents import deleting, encode, make_document, make_row, setting
 from congruentia_benchmark._strict_json import JsonValue, canonical_bytes
 from congruentia_benchmark.catalogue import (
@@ -598,3 +599,21 @@ def test_a_refusal_crosses_to_another_process() -> None:
     assert isinstance(there, CatalogueError)
     assert (there.code, there.detail, str(there)) == (here.code, here.detail, str(here))
     assert str(here) == f"{here.code}: {here.detail}"
+
+
+def test_the_main_function_takes_the_arguments_and_the_output_of_its_process() -> None:
+    """Call it in a real process without an argument, as the entry point of a console script does."""
+    called = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import congruentia_benchmark.catalogue as m; raise SystemExit(m.main())",
+            "-h",
+        ],
+        env={**os.environ, "PYTHONPATH": str(Path(congruentia_benchmark.__file__).parents[1])},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (called.returncode, called.stderr) == (0, "")
+    assert called.stdout.startswith("usage: ")
