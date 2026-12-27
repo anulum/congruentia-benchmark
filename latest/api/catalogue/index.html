@@ -366,6 +366,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#codes-in-the-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes in the report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#congruentia_benchmark.catalogue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -412,6 +423,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="CatalogueError">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#congruentia_benchmark.catalogue.CatalogueError.__str__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __str__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -935,6 +963,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#codes-in-the-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes in the report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#congruentia_benchmark.catalogue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -981,6 +1020,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="CatalogueError">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#congruentia_benchmark.catalogue.CatalogueError.__str__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __str__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1116,7 +1172,159 @@ CONGRUENTIA-BENCHMARK — units-and-windows catalogue reference
 <pre><code class="language-text">congruentia-benchmark catalogue verify CATALOGUE
 congruentia-benchmark catalogue cite CATALOGUE CITATION
 </code></pre>
-<p>It prints one JSON report and exits 0 when verified, 2 when refused, 3 when an input is unavailable and 4 for an invalid invocation.</p>
+<p>It prints one JSON report and exits 0 when verified, 2 when refused, 3 when an input is unavailable or the report cannot be written and 4 for an invalid invocation.</p>
+<h2 id="codes-in-the-report">Codes in the report</h2>
+<p>A refusal names its code and the place of the fault, and never repeats content of the document. An unavailable input is reported as <code>input_unavailable</code>, an invalid invocation as <code>invalid_arguments</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Code of a refusal</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>byte_order_mark</code></td>
+<td>The file starts with a byte order mark.</td>
+</tr>
+<tr>
+<td><code>catalogue_digest_mismatch</code></td>
+<td>The citation names another catalogue.</td>
+</tr>
+<tr>
+<td><code>document_not_canonical</code></td>
+<td>The catalogue file is not its own RFC 8785 form.</td>
+</tr>
+<tr>
+<td><code>document_too_large</code></td>
+<td>The catalogue is longer than 4 MiB or the citation longer than 1 MiB.</td>
+</tr>
+<tr>
+<td><code>domain_duplicate</code></td>
+<td>A domain is declared twice.</td>
+</tr>
+<tr>
+<td><code>domain_not_signed_off</code></td>
+<td>A cited row belongs to a domain that is still pending.</td>
+</tr>
+<tr>
+<td><code>domain_without_rows</code></td>
+<td>A declared domain has no row.</td>
+</tr>
+<tr>
+<td><code>domains_not_in_canonical_order</code></td>
+<td>The domains are not sorted by name.</td>
+</tr>
+<tr>
+<td><code>duplicate_key</code></td>
+<td>An object holds a key twice.</td>
+</tr>
+<tr>
+<td><code>duplicate_row_citation</code></td>
+<td>The citation names a row twice.</td>
+</tr>
+<tr>
+<td><code>empty_citation</code></td>
+<td>The citation names no row.</td>
+</tr>
+<tr>
+<td><code>empty_text</code></td>
+<td>A text or a field label holds only blank characters.</td>
+</tr>
+<tr>
+<td><code>field_not_catalogued</code></td>
+<td>The field is not one of the fields of a catalogue.</td>
+</tr>
+<tr>
+<td><code>float_not_allowed</code></td>
+<td>A number has a fraction or an exponent.</td>
+</tr>
+<tr>
+<td><code>integer_out_of_range</code></td>
+<td>An integer is outside ±9007199254740991.</td>
+</tr>
+<tr>
+<td><code>invalid_unicode</code></td>
+<td>A string holds a lone surrogate.</td>
+</tr>
+<tr>
+<td><code>invalid_value</code></td>
+<td>A name, an edition, a digest, a status or a source line has an invalid form, or a case kind has no ASCII letter or digit.</td>
+</tr>
+<tr>
+<td><code>missing_field</code></td>
+<td>An object lacks a field.</td>
+</tr>
+<tr>
+<td><code>nesting_too_deep</code></td>
+<td>The document nests deeper than 64 levels.</td>
+</tr>
+<tr>
+<td><code>non_finite_number</code></td>
+<td>A number is infinite or not a number.</td>
+</tr>
+<tr>
+<td><code>not_json</code></td>
+<td>The document is not one JSON value.</td>
+</tr>
+<tr>
+<td><code>not_regular_file</code></td>
+<td>The path is a symbolic link, a folder, a device, a pipe or a socket.</td>
+</tr>
+<tr>
+<td><code>not_utf8</code></td>
+<td>The file is not UTF-8.</td>
+</tr>
+<tr>
+<td><code>row_domain_undeclared</code></td>
+<td>A row belongs to a domain that is not declared.</td>
+</tr>
+<tr>
+<td><code>row_id_duplicate</code></td>
+<td>Two rows have the same id.</td>
+</tr>
+<tr>
+<td><code>row_id_mismatch</code></td>
+<td>A row id is not made of the row's domain, case kind and field.</td>
+</tr>
+<tr>
+<td><code>row_restated</code></td>
+<td>The citation carries the text of a row.</td>
+</tr>
+<tr>
+<td><code>row_text_digest_mismatch</code></td>
+<td>A text differs from its digest.</td>
+</tr>
+<tr>
+<td><code>rows_not_in_canonical_order</code></td>
+<td>The rows are not sorted by id.</td>
+</tr>
+<tr>
+<td><code>sign_off_inconsistent</code></td>
+<td>A signed-off domain lacks its evidence, or a pending one has it.</td>
+</tr>
+<tr>
+<td><code>unexpected_field</code></td>
+<td>An object has a field that does not belong to it.</td>
+</tr>
+<tr>
+<td><code>unknown_row_id</code></td>
+<td>The citation names a row the catalogue does not hold.</td>
+</tr>
+<tr>
+<td><code>unsupported_value</code></td>
+<td>A value given to the library is none that a strict document holds.</td>
+</tr>
+<tr>
+<td><code>wrong_schema</code></td>
+<td>The document names another schema.</td>
+</tr>
+<tr>
+<td><code>wrong_type</code></td>
+<td>A value has another JSON type than its place asks for.</td>
+</tr>
+</tbody>
+</table>
 
 
 <div class="doc doc-object doc-module">
@@ -1227,7 +1435,7 @@ text in the citation is refused:</p>
 
 
 
-        <p>A verified catalogue edition.</p>
+        <p>A catalogue edition; one that :func:<code>parse_catalogue</code> returns is verified.</p>
 
 
 
@@ -1453,6 +1661,24 @@ text in the citation is refused:</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="congruentia_benchmark.catalogue.CatalogueError.__str__" class="doc doc-heading">
+            <code class="highlight language-python"><span class="fm">__str__</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the code and the detail in one line.</p>
+
+
+    </div>
+
+</div>
 
 
 
@@ -1778,7 +2004,8 @@ to <code>MAX_SLUG_LENGTH</code> characters and stripped again, so it never ends 
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A regular catalogue file; symbolic links are refused.</p>
+                <p>A regular catalogue file. A path that is itself a symbolic link is refused; a link among
+the folders before it is followed.</p>
               </div>
             </td>
             <td>
@@ -1917,8 +2144,8 @@ usage.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Zero when verified, 2 for a refusal, 3 for an unavailable input and 4
-for an invalid invocation. Help exits zero.</p>
+                <p>Zero when verified, 2 for a refusal, 3 for an unavailable input or a report that cannot
+be written and 4 for an invalid invocation. Help exits zero.</p>
               </div>
             </td>
           </tr>
@@ -2042,7 +2269,7 @@ canonical order, duplicates, undeclared domains or domains without rows.</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <p>A complete catalogue is in the module example. Bytes that are not one JSON value
-are refused before anything else:</p>
+are refused before any rule of the catalogue is applied:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_catalogue</span><span class="p">(</span><span class="sa">b</span><span class="s2">"not json"</span><span class="p">)</span>
 <span class="gt">Traceback (most recent call last):</span>
 <span class="c">...</span>
@@ -2163,8 +2390,8 @@ are refused before anything else:</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>row_restated</code> when the block carries a row's text anywhere,
-<code>unexpected_field</code> for any other extra content, <code>catalogue_digest_mismatch</code> for another
+                <p><code>row_restated</code> when a string of the two fields is a row's text or any other key or value
+contains one, <code>unexpected_field</code> for any other extra content, <code>catalogue_digest_mismatch</code> for another
 catalogue, <code>empty_citation</code>, <code>duplicate_row_citation</code>,
 <code>unknown_row_id</code>, <code>domain_not_signed_off</code> and the shape refusals.</p>
               </div>
