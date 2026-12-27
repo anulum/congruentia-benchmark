@@ -37,7 +37,7 @@ jobs:
       attestations: write
       contents: read
       id-token: write
-    uses: anulum/congruentia-benchmark/.github/workflows/release-build.yml@977f46a78391972641c6ec2b5a9bdf8ffb5a0e1b
+    uses: anulum/congruentia-benchmark/.github/workflows/release-build.yml@5d7f27376e33edf21edb51fd34293d9b70417808
     with:
       tag: ${{ github.event.release.tag_name || inputs.tag }}
   publish:

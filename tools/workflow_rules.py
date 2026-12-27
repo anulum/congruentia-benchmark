@@ -596,7 +596,7 @@ MANIFEST_COMMAND = (
 #: this pin follows it; `make release-tag` refuses a release whose own file differs from the pinned one.
 RELEASE_BUILD = (
     "anulum/congruentia-benchmark/.github/workflows/release-build.yml"
-    "@977f46a78391972641c6ec2b5a9bdf8ffb5a0e1b"
+    "@5d7f27376e33edf21edb51fd34293d9b70417808"
 )
 PACKAGE_JOBS: dict[str, dict[str, object]] = {
     "release": {
