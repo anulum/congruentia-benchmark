@@ -198,9 +198,13 @@ class CatalogueError(ValueError):
     """
 
     def __init__(self, code: RefusalCode, detail: str) -> None:
-        super().__init__(f"{code}: {detail}")
+        super().__init__(code, detail)
         self.code: RefusalCode = code
         self.detail = detail
+
+    def __str__(self) -> str:
+        """Return the code and the detail in one line."""
+        return f"{self.code}: {self.detail}"
 
 
 @dataclass(frozen=True, slots=True)

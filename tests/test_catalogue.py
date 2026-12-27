@@ -25,6 +25,8 @@ import socket
 import subprocess
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -582,3 +584,17 @@ def test_an_unwritable_report_returns_unavailable(tmp_path: Path, catalogue: Cat
     closed = io.StringIO()
     closed.close()
     assert main(["verify", str(path)], output=closed) == 3
+
+
+def test_a_refusal_crosses_to_another_process() -> None:
+    """Keep the code and the detail when a process of a pool refuses a catalogue."""
+    document = make_document()
+    del document["rows"]
+    with ProcessPoolExecutor(1, get_context("spawn")) as pool:
+        there = pool.submit(parse_catalogue, encode(document)).exception(timeout=300)
+    with pytest.raises(CatalogueError) as error:
+        parse_catalogue(encode(document))
+    here = error.value
+    assert isinstance(there, CatalogueError)
+    assert (there.code, there.detail, str(there)) == (here.code, here.detail, str(here))
+    assert str(here) == f"{here.code}: {here.detail}"
