@@ -75,10 +75,13 @@ def setting(path: tuple[Any, ...], value: Any) -> Any:
     return change
 
 
-def deleting(key: str) -> Any:
-    """Return the change that takes one member out of a document."""
+def deleting(*path: Any) -> Any:
+    """Return the change that takes one member out of a document, at any depth."""
 
     def change(document: Any) -> None:
-        del document[key]
+        target = document
+        for key in path[:-1]:
+            target = target[key]
+        del target[path[-1]]
 
     return change
