@@ -690,7 +690,7 @@
         {
           "requirement": "wcwidth",
           "selected_name": "wcwidth",
-          "selected_version": "0.9.6"
+          "selected_version": "0.9.7"
         }
       ],
       "active_extras": [],
@@ -5660,8 +5660,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "wcwidth-0.9.6.dist-info/METADATA",
-      "installed_metadata_sha256": "64c8eea0f330709ab883c340326a554f5d43890929bfed30d32608125a9fc280",
+      "installed_metadata_path": "wcwidth-0.9.7.dist-info/METADATA",
+      "installed_metadata_sha256": "fdc00e7eae38430f97dc59a97166d61726c99c92ee8953a25b2b7bd24afb4f92",
       "licence_classifiers": [
         "License :: OSI Approved :: MIT License"
       ],
@@ -5673,14 +5673,14 @@
       "requires_python": ">=3.9",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 827267,
-        "filename": "wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 829888,
+        "filename": "wcwidth-0.9.7-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
         "kind": "bdist_wheel",
-        "sha256": "d71521ccee1bf117a6cc7d1fed8c8d926e908e5b8cda9bc6f84fef386be7233b",
-        "url": "https://files.pythonhosted.org/packages/b8/5e/bdc1d849bea14c735c8a9f467c7b807e6618b63a7dba2e90bee43a122492/wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        "sha256": "5a048794839999285ea9e132aa6e4158ff05cac547a66d46d23dd551e7a46f4f",
+        "url": "https://files.pythonhosted.org/packages/50/8e/1042fbbc17b74c8b093265104138f07e97fb7dd6e37d6ab0be7a06c41c01/wcwidth-0.9.7-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
       },
-      "source_metadata_observation_sha256": "24cc3de85cbaba670e72d0667e1c601f4aedb567e257fb7e1ffe1bb49cbc4b77",
-      "version": "0.9.6"
+      "source_metadata_observation_sha256": "9b1f9c4d1302005e8b0954d9191a0a43372af9ea6bd1ce35943425f96dbc15de",
+      "version": "0.9.7"
     },
     {
       "active_dependencies": [],
@@ -5853,14 +5853,14 @@
       "native-tool-provenance.json": "bc1376eea36f9c600093f19be2d8be2dcf4d94a2d9d8211850d3be510bbb5073",
       "pyproject.toml": "78ea0c4524941b277743c922e0058d399956f40d7326e4e557765b653c192cb8",
       "requirements-dev.in": "20626fa36c74cfd7eb324fe18c93befa8f7deb38be9148f5964ad8dcdd03b5bb",
-      "requirements-dev.txt": "6f347f37e171a4de7caf814516aca70d540db5de80cfcac3308c3bb38bdf9074",
-      "requirements-diffoscope.in": "36546709f7e5b112f524774508e1ebffe664bc707925bdc7e08d57241817426a",
-      "requirements-diffoscope.txt": "58300bf4706d8e924a7bef372b9aeef4098ab629754762ad635f09912a6c3df4",
+      "requirements-dev.txt": "fd9b11c5e08c16ab40844d23507076687f7b7c2deb49728e55337050cd0db59f",
+      "requirements-diffoscope.in": "5aaa0c35d7a23cb19d6445b97f32b4c114c061b3488776b07475e524085f7295",
+      "requirements-diffoscope.txt": "572359d16f46f7edfd9add03b7b98af5534170f297d10e730d18a10923a61c3d",
       "requirements-fuzz.in": "2bb194697c9e3b6f0af094080eb16f0c12917abab227d91caa13d7f2182480f2",
       "requirements-fuzz.txt": "d4818564ae52d34d487f33b759f60586a77259a7b3d1ae2a985bb8f31963854b",
       "requirements-rejection.in": "cdc304bd5f0f11ed5d7dc5793d779a1f1abbf0fc16f50b2a3aa45c9aa78908e5",
       "requirements-rejection.txt": "4fdbd273ad11c8a69225cb7e347814ace378180198fdc17a06d7e6b6df39a842",
-      "workflow-provenance.json": "02c0effb2d02e2103b49081b7f7c202b32ac0a6e8e19de5439c971cd08dce637"
+      "workflow-provenance.json": "efe5aff459470e705f89179e2961c462f04b485cf974492addd228b148a6bfcf"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -5979,7 +5979,7 @@
       "toolz-1.2.0.dist-info/METADATA": "d4f718dcebfaec34c8073aec7ab43c6de48112a65149899c29963a7e94302f7b",
       "towncrier-26.9.0.dist-info/METADATA": "f72327ddd7aed32bd516a82936e48598c8b5405c398ba640120dd269d2096c7e",
       "typos-1.53.0.dist-info/METADATA": "59bb507b2071bc2882ebc4ffcd51963831348fed2f8968835b8395e4a4f37eef",
-      "wcwidth-0.9.6.dist-info/METADATA": "64c8eea0f330709ab883c340326a554f5d43890929bfed30d32608125a9fc280",
+      "wcwidth-0.9.7.dist-info/METADATA": "fdc00e7eae38430f97dc59a97166d61726c99c92ee8953a25b2b7bd24afb4f92",
       "yamllint-1.38.0.dist-info/METADATA": "f13f5614251abcf75c30beb59c5104ae137b50acc026f8e59ccbd3550ace7a9e",
       "annotated_types-0.9.0.dist-info/METADATA": "616ee65982f57fd71b1b38656646a51c2e0e6b955d5696d5b5bf806999b50960",
       "basedpyright-1.40.3.dist-info/METADATA": "9519b1a2935422496568fa1412637366fb209aea153ba3955c2d38304cc61cb2",
