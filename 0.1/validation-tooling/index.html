@@ -20102,6 +20102,22 @@ environment. A focused invocation cannot clear complete scaffold acceptance.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reasons</code>
+            </td>
+            <td>
+                  <code>tuple of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What a report of one of our own checks refuses, as <code>path: code</code>, at most twenty.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -20410,7 +20426,7 @@ refusal. Completed native output is bounded to one MiB per stream.</p>
 <details class="note" open>
   <summary>Notes</summary>
   <p>Logs are temporary files in the checkout's cache; no child text reaches the
-caller. The single process launcher, command_runner.run_child, waits for its
+caller but the paths and codes that a checked report of our own refuses. The single process launcher, command_runner.run_child, waits for its
 direct child, including its timeout cleanup. Each launched tool remains responsible for its own descendants.
 This does not attest descendant cleanup or a system-wide resource ceiling.</p>
 </details>
