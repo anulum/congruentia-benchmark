@@ -331,6 +331,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is proved
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tutorials/verify-a-catalogue/" class="md-nav__link">
         
   
@@ -449,10 +476,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
         
           
-          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
             
   
   
@@ -470,8 +497,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_10">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -951,6 +978,7 @@ CONGRUENTIA-BENCHMARK — repository foundation
 <li>a citation names the catalogue digest and row ids only; a restated row, any other content, an unknown or repeated row and a row of a domain without sign-off are refused;</li>
 <li>the canonical bytes match independently produced reference vectors.</li>
 </ul>
+<p><strong>Proved statements.</strong> Sixteen statements about the canonical form, integers, citations, the order of names, slugs, row ids, sign-offs and exit codes are proved with Lean, and the tests compare the package with the proved functions on 809 cases. The page <code>docs/proofs.md</code> names each statement and what stays outside.</p>
 <p><strong>Installed artefact.</strong> The preflight builds the wheel offline from the hash-locked environment, installs it in a fresh environment outside the checkout and runs the command from the installed package. It also checks that two builds from separate exports are byte-identical, and that removing or weakening any decision guard of the package makes a test fail.</p>
 <p><strong>Limits.</strong> The tests use a synthetic catalogue of invented statements. The domains' signed catalogue is a separate data package and is not part of this repository. The verifier checks form and integrity, never whether a domain's statement is correct.</p>
 <h2 id="local-and-ci-entry-points">Local and CI entry points</h2>

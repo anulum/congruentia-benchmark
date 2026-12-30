@@ -9,6 +9,7 @@
 - [Validation tooling](validation-tooling/)
 - [Command reference](api/command/)
 - [Catalogue reference](api/catalogue/)
+- [What is proved](proofs/)
 - [Tutorial](tutorials/verify-a-catalogue/)
 - [Package description](package/)
 - [Data and authority boundaries](THREAT_MODEL/)
