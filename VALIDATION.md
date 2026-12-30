@@ -44,6 +44,8 @@ The first implemented capability is the catalogue verifier, `congruentia_benchma
 - a citation names the catalogue digest and row ids only; a restated row, any other content, an unknown or repeated row and a row of a domain without sign-off are refused;
 - the canonical bytes match independently produced reference vectors.
 
+**Proved statements.** Sixteen statements about the canonical form, integers, citations, the order of names, slugs, row ids, sign-offs and exit codes are proved with Lean, and the tests compare the package with the proved functions on 809 cases. The page `docs/proofs.md` names each statement and what stays outside.
+
 **Installed artefact.** The preflight builds the wheel offline from the hash-locked environment, installs it in a fresh environment outside the checkout and runs the command from the installed package. It also checks that two builds from separate exports are byte-identical, and that removing or weakening any decision guard of the package makes a test fail.
 
 **Limits.** The tests use a synthetic catalogue of invented statements. The domains' signed catalogue is a separate data package and is not part of this repository. The verifier checks form and integrity, never whether a domain's statement is correct.
