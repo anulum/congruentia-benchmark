@@ -5608,29 +5608,25 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "vulture-2.16.dist-info/METADATA",
-      "installed_metadata_sha256": "dc0c645b6db7a384662649ded3137758a1319e07756e24b92b2f70e5d314c755",
-      "licence_classifiers": [
-        "License :: OSI Approved :: MIT License"
-      ],
-      "licence_expression": null,
-      "licence_label": "The MIT License (MIT)\n\nCopyright (c) 2012-2020 Jendrik Seipp (jendrikseipp@gmail.com)\n\nPermission is hereby granted, free of charge, to any person obtaining a\ncopy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be included\nin all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+      "installed_metadata_path": "vulture-2.17.dist-info/METADATA",
+      "installed_metadata_sha256": "b6b59bd5563b3f73593c3d7fc142af19205fa7a29de67b52d00ce8c3e1e1a618",
+      "licence_classifiers": [],
+      "licence_expression": "MIT",
+      "licence_label": null,
       "name": "vulture",
       "purpose": "Dead-code report for review.",
-      "requires_dist": [
-        "tomli>=1.1.0; python_version < \"3.11\""
-      ],
-      "requires_python": ">=3.9",
+      "requires_dist": [],
+      "requires_python": ">=3.11",
       "role": "direct",
       "source_artifact": {
-        "bytes": 26993,
-        "filename": "vulture-2.16-py3-none-any.whl",
+        "bytes": 26589,
+        "filename": "vulture-2.17-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee",
-        "url": "https://files.pythonhosted.org/packages/f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee/vulture-2.16-py3-none-any.whl"
+        "sha256": "46e17380ff394ab343fe052a8740a8996725860aae8a48ec0619c8bcf00e3395",
+        "url": "https://files.pythonhosted.org/packages/8f/86/f98f9669a0efccc47befbb7c7f554a849cbe55d2daa1034e232e402bf06c/vulture-2.17-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "80abc3f64fb9f99fa7f9992d2c40f71bf3035f22ff6b70d786a87170b8920756",
-      "version": "2.16"
+      "source_metadata_observation_sha256": "cbdf0589341cd9cd61efc16d4d844ace1d28345839d464fa99459bc773de356b",
+      "version": "2.17"
     },
     {
       "active_dependencies": [],
@@ -5849,18 +5845,18 @@
       ".github/workflows/scorecard.yml": "3db41c6c531190485da3e75d0090f6b14722cf065faa75448d1dbb9402978eb9",
       ".github/workflows/security-audit.yml": "008f86235e6c2e1e32e4901dfcf5060d47c554444a81d0c60cbffdf84b26da84",
       ".pre-commit-config.yaml": "fe63b87bdd85aef49eba9e70011a044b36f95e1d950fa0a805815bd4473c5294",
-      "Makefile": "4f3cbc737a2193eaa431ea7856c99d88f0d918455b71cc959e38a37f2237df12",
+      "Makefile": "a029ad3732d1a0f70b8e7f0623cc83eac06ded526eaaa9e2e6a4a8d1e68382d4",
       "native-tool-provenance.json": "bc1376eea36f9c600093f19be2d8be2dcf4d94a2d9d8211850d3be510bbb5073",
-      "pyproject.toml": "78ea0c4524941b277743c922e0058d399956f40d7326e4e557765b653c192cb8",
-      "requirements-dev.in": "20626fa36c74cfd7eb324fe18c93befa8f7deb38be9148f5964ad8dcdd03b5bb",
-      "requirements-dev.txt": "fd9b11c5e08c16ab40844d23507076687f7b7c2deb49728e55337050cd0db59f",
+      "pyproject.toml": "ce74fb6cdcc507df783c80fe3205517416a65873a8978d26cb9fac2732559517",
+      "requirements-dev.in": "088f020b251714ff3b87488a7293011797c53ac7c5fa657435f1c21593795289",
+      "requirements-dev.txt": "ac9c0ca7b2171d7f31abc8ba620137ba42b7f0c71d2e1f427bd634b11949550f",
       "requirements-diffoscope.in": "5aaa0c35d7a23cb19d6445b97f32b4c114c061b3488776b07475e524085f7295",
       "requirements-diffoscope.txt": "572359d16f46f7edfd9add03b7b98af5534170f297d10e730d18a10923a61c3d",
       "requirements-fuzz.in": "2bb194697c9e3b6f0af094080eb16f0c12917abab227d91caa13d7f2182480f2",
       "requirements-fuzz.txt": "d4818564ae52d34d487f33b759f60586a77259a7b3d1ae2a985bb8f31963854b",
       "requirements-rejection.in": "cdc304bd5f0f11ed5d7dc5793d779a1f1abbf0fc16f50b2a3aa45c9aa78908e5",
       "requirements-rejection.txt": "4fdbd273ad11c8a69225cb7e347814ace378180198fdc17a06d7e6b6df39a842",
-      "workflow-provenance.json": "efe5aff459470e705f89179e2961c462f04b485cf974492addd228b148a6bfcf"
+      "workflow-provenance.json": "26e09456a5e4f0b2da3633650a8868d0c8ac5c2d1282a4e7723a7446112a78ef"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -6017,7 +6013,7 @@
       "typeguard-4.8.0.dist-info/METADATA": "2e09088333d96caaa850a10fea3300ccedde63494a6261bb7abd4f7ff2cc00dd",
       "typing_inspection-0.4.5.dist-info/METADATA": "7306933907768b0098784e56dfd678242f52383ff3e35c10a4c150539393d6ec",
       "validate_pyproject-0.27.dist-info/METADATA": "e9c9c1accec0a0871931b7529ab77fc8c2d312b1b24fa9cda05d83081155711e",
-      "vulture-2.16.dist-info/METADATA": "dc0c645b6db7a384662649ded3137758a1319e07756e24b92b2f70e5d314c755",
+      "vulture-2.17.dist-info/METADATA": "b6b59bd5563b3f73593c3d7fc142af19205fa7a29de67b52d00ce8c3e1e1a618",
       "wheel_filename-1.4.2.dist-info/METADATA": "5f45a4357cc3eab3c8cf8415a29a3188ace54c3281ab925e307c154db4d23d67",
       "inversion-1.0.1.dist-info/METADATA": "a1cc72b3a1dc52df1d7dd1fd83bcb2a339449067d71831f17b0000824934a592",
       "mike-2.2.0.dist-info/METADATA": "3fbf8775d93c211c603140aff8f79bb229b3683a789e0070be334b244501bd4c",
