@@ -34,7 +34,7 @@ LIFECYCLES = ("public_repository", "release_or_deployment")
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/congruentia-benchmark"
-LOCK_SHA256 = "ac9c0ca7b2171d7f31abc8ba620137ba42b7f0c71d2e1f427bd634b11949550f"
+LOCK_SHA256 = "63de333de7886063e8d2724443b1576c0b3c7f6bf458e4f7754f28dc4a8864ef"
 MAX_INPUT_BYTES = 1_048_576
 
 
