@@ -700,7 +700,11 @@ def _emit(output: TextIO, text: str, code: int) -> int:
 
 
 def _report(output: TextIO, payload: dict[str, JsonValue], code: int) -> int:
-    return _emit(output, json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n", code)
+    return _emit(
+        output,
+        json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
+        code,
+    )
 
 
 def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:

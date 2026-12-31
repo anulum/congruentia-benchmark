@@ -98,7 +98,11 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     group = _GROUPS.get(arguments[0]) if arguments else None
     if group is None:
         report = {"code": "invalid_arguments", "status": "invalid_invocation"}
-        return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
+        return _emit(
+            stream,
+            json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
+            4,
+        )
     return group(arguments[1:], output=stream)
 
 
