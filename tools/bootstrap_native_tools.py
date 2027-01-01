@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # CONGRUENTIA-BENCHMARK — selected native executable bootstrap
@@ -24,7 +24,7 @@ from typing import BinaryIO, TextIO, cast
 
 from process_exit import run_main
 
-PROVENANCE_SHA256 = "bc1376eea36f9c600093f19be2d8be2dcf4d94a2d9d8211850d3be510bbb5073"
+PROVENANCE_SHA256 = "5730c4c28422e86f9f34b78ceee6867411ba54127f1823064c6ea349f8f65cc2"
 RECEIPT_SIZE = 6965
 #: Tools released as an archive: the tool, the archive's name, size and SHA-256, the licence's name, the executable's
 #: size and SHA-256, and the folder inside the archive that holds both files, with its slash.
@@ -61,12 +61,12 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str, str], ...] = (
     ),
     (
         "vale",
-        "vale_3.33.2_Linux_64-bit.tar.gz",
-        13997699,
-        "ef04b950da574cc8eda6bc51293e49efae84026a6a8df7928a7f8ca0333af706",
+        "vale_3.34.0_Linux_64-bit.tar.gz",
+        14060236,
+        "1d87129c8880debaef220c3df3262a9f587830669a65d5adca6b9d790d6be708",
         "LICENSE",
-        33022112,
-        "665a304ef98919f7c56efa8039607e57244e8ec2ee2fba4874a51ea5ce8aa89f",
+        33149088,
+        "74888f81a6de640e01619642fac3444130591f2d7ebc2670f21471ceacf0c49a",
         "",
     ),
 )
