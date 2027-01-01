@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # CONGRUENTIA-BENCHMARK — workflow job and action rules
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "d0b5e2890a67eb5afaee9640b6696b48e14f916b8865e27c98fd9fdcf4feb833"
+PROVENANCE_SHA256 = "33ad517e83cef126b86fbba332eb6ff2927f9523659da260c03b3e03dd2ae20b"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",

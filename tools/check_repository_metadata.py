@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # CONGRUENTIA-BENCHMARK — local repository metadata validation
@@ -34,7 +34,7 @@ LIFECYCLES = ("public_repository", "release_or_deployment")
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/congruentia-benchmark"
-LOCK_SHA256 = "63de333de7886063e8d2724443b1576c0b3c7f6bf458e4f7754f28dc4a8864ef"
+LOCK_SHA256 = "e4cfa403ff93124d3bc705fa589dd6dfd31e5a2d782039ce55ffbbd5533f83e7"
 MAX_INPUT_BYTES = 1_048_576
 
 
