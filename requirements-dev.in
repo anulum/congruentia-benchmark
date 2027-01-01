@@ -27,7 +27,7 @@ mypy==2.5.0
 packaging==26.4
 pip-audit==2.10.1
 pre-commit==4.7.0
-pydoclint==0.12.1
+pydoclint==0.13.0
 pymarkdownlnt==0.9.43
 pytest==9.2.0
 pytest-cov==7.1.0
