@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: AGPL-3.0-or-later
 Commercial license available
-© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-© Code 2020–2026 Miroslav Šotek. All rights reserved.
+© Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+© Code 2020–2027 Miroslav Šotek. All rights reserved.
 ORCID: 0009-0009-3560-0851
 Contact: www.anulum.li | protoscience@anulum.li
 CONGRUENTIA-BENCHMARK — what is proved about the package
@@ -47,7 +47,7 @@ Five of them have a condition, which the package checks or keeps by itself:
 - an integer is written as JSON writes it, without a zero in front of another digit (`Integers.read_exact`); the strict JSON reader refuses any other text;
 - neither a domain nor a slug holds the character `/` (`RowId.parts_determined`); a domain with it is refused, and no slug has it, which is proved.
 
-`proofs/Proofs/Audit.lean` lists the same names. It refuses to build when one of them is no theorem, or when any declaration of these files rests on more than the three axioms of Lean's own library, `propext`, `Classical.choice` and `Quot.sound`. An unfinished proof and a proof by running compiled code both rest on other ones.
+`proofs/Proofs/Audit.lean` lists the same names. It refuses to build when one of them is no theorem, or when any declaration of these files rests on more than the three axioms of Lean's own library, `propext`, `Classical.choice` and `Quot.sound`. An unfinished proof and a proof by running compiled code both rest on other ones. It follows the declarations themselves and does not ask the compiled module, which could state its axioms wrongly: `proofs/FalseTable.lean` holds a false theorem that does so, and the check wants the audit to refuse it.
 
 ## What stays outside
 
